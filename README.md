@@ -1,0 +1,292 @@
+# StagePass — Event Ticket Booking System
+
+A full-stack Event Ticket Booking System built for the **Incubyte Software Craftsperson Apprentice** technical assessment, following strict **Test-Driven Development (Red → Green → Refactor)**, clean layered architecture, PostgreSQL transactional concurrency safety, and the **StagePass** Google Stitch UI design system.
+
+---
+
+## Table of Contents
+
+1. [Project Overview & Problem Statement](#project-overview--problem-statement)
+2. [Key Features](#key-features)
+3. [Technology Stack](#technology-stack)
+4. [Application Architecture](#application-architecture)
+5. [Database Schema & Integrity](#database-schema--integrity)
+6. [Business Rules Implemented](#business-rules-implemented)
+7. [API Endpoint Summary](#api-endpoint-summary)
+8. [Authentication & Authorization](#authentication--authorization)
+9. [Local Setup & Running Guide (Windows 11 / macOS / Linux)](#local-setup--running-guide)
+10. [Running Automated Tests & Test Report](#running-automated-tests--test-report)
+11. [Screenshots](#screenshots)
+12. [Git Workflow](#git-workflow)
+13. [Troubleshooting](#troubleshooting)
+14. [My AI Usage](#my-ai-usage)
+
+---
+
+## Project Overview & Problem Statement
+
+Live event ticket booking requires strict transactional accuracy: seats must never be oversold when multiple customers book simultaneously, historical ticket prices must remain immutable on past receipts even if an organizer later updates an event's price, and cancellations must only be allowed by the booking owner before the event starts while atomically restoring seats.
+
+**StagePass** solves this with:
+- A RESTful **Node.js + TypeScript + Express + Prisma + PostgreSQL 16** backend using `SELECT ... FOR UPDATE` row-level locking inside database transactions.
+- A responsive **React + TypeScript + Tailwind CSS** Single Page Application faithful to the 14 Google Stitch StagePass designs (Customer Storefront + Admin Operations Console).
+
+---
+
+## Key Features
+
+### Customer Capabilities
+- User registration (with bcrypt password hashing and anti-privilege-escalation enforcement) and JWT login.
+- Upcoming events discovery with pagination, sorting, and multi-criteria search/filtering (name, venue, category, date range, price range).
+- Event details page with live seat count, quantity selector, decimal-safe live subtotal calculation, and automatic disabled states for **Sold Out** and **Already Started** events.
+- Atomic ticket booking with instant booking confirmation receipt and locked historical price.
+- **My Bookings** history (All / Confirmed / Cancelled tabs), detailed booking receipt view, and pre-event cancellation with automatic seat restoration.
+
+### Administrator Capabilities
+- Protected **Admin Console** (`ADMIN` role enforced both server-side via JWT RBAC middleware and client-side via `AdminRoute`).
+- Live **Admin Dashboard** displaying PostgreSQL aggregates (Upcoming Events, Available Seats, Confirmed Bookings, Tickets Sold, Gross Confirmed Revenue), Low-Capacity Alerts, and Recent Bookings.
+- Full event lifecycle management: Create Event (enforcing unique event codes), Edit Event, Add Seats atomically, and Delete Event with strict integrity protection (`409 Conflict` if confirmed bookings exist; preserves cancelled booking history without cascade-deleting records).
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS 3 (`@tailwindcss/forms`), React Router 7, Axios, React Hook Form, Zod |
+| **Backend** | Node.js 22, TypeScript, Express 5, Prisma ORM 6, Zod, `bcryptjs`, `jsonwebtoken`, Helmet, CORS, Morgan |
+| **Database** | PostgreSQL 16 (isolated `dev` and `test` containers via Docker Compose with named persistent volumes) |
+| **Testing & Quality** | Vitest, Supertest, React Testing Library, `@testing-library/user-event`, ESLint 9, Prettier 3 |
+
+---
+
+## Application Architecture
+
+### Backend Layered Structure (`backend/src/`)
+- **`routes/`** — Express routers declaring HTTP paths, JWT auth, RBAC guards, and Zod validation middleware.
+- **`controllers/`** — Thin HTTP I/O adapters with zero domain/business logic.
+- **`services/`** — Domain business logic, DTO serialization, duplicate event code checks, and authorization rules.
+- **`repositories/`** — Prisma queries and PostgreSQL `FOR UPDATE` transactional concurrency control.
+- **`validators/`** — Zod schemas for request bodies, params, and query strings.
+- **`middleware/`** — `authenticate`, `authorize`, `validateBody`, and centralized `errorHandler`.
+- **`utils/`** — Decimal-safe `money.ts` (`Prisma.Decimal`), `jwt.ts`, and `password.ts`.
+
+### Frontend Layered Structure (`frontend/src/`)
+- **`services/`** — Typed Axios client (`apiClient.ts`) with Bearer token attachment and automatic `401` session-expiry handling, plus domain API modules (`authApi`, `eventsApi`, `bookingsApi`, `adminApi`).
+- **`context/` & `hooks/`** — `AuthProvider` and `useAuth` managing JWT persistence and session restoration via `GET /api/auth/me`.
+- **`layouts/` & `components/`** — Reusable StagePass primitives (`Badge`, `Alert`, `Modal`, `EventCard`, `EventForm`, `CustomerLayout`, `AdminLayout`, `RouteGuards`).
+- **`pages/`** — Customer screens (Stitch 1–8) and Admin Console screens (Stitch 9–14).
+
+---
+
+## Database Schema & Integrity
+
+Defined in `backend/prisma/schema.prisma` and `backend/prisma/migrations/20261211112842_init_schema/migration.sql`:
+
+- **`users`**: `id (UUID PK)`, `name`, `email (UNIQUE)`, `password_hash`, `role (USER | ADMIN)`, `created_at`, `updated_at`.
+- **`events`**: `id (UUID PK)`, `event_code`, `name`, `venue`, `category`, `date_time`, `ticket_price (DECIMAL(10,2))`, `seats_available (INT)`, `deleted_at (nullable)`, `created_at`, `updated_at`.
+- **`bookings`**: `id (UUID PK)`, `user_id (FK -> users, ON DELETE RESTRICT)`, `event_id (FK -> events, ON DELETE RESTRICT)`, `tickets (INT)`, `ticket_price_at_booking (DECIMAL(10,2))`, `total_price (DECIMAL(10,2))`, `booking_date_time`, `status (CONFIRMED | CANCELLED)`, `created_at`, `updated_at`.
+
+### Database-Level Safeguards
+- **Decimal-safe money:** Stored as PostgreSQL `DECIMAL(10, 2)` and calculated with `Prisma.Decimal`.
+- **Case-insensitive active unique event code:** Partial unique index `CREATE UNIQUE INDEX "events_event_code_active_key" ON "events" (LOWER("event_code")) WHERE "deleted_at" IS NULL`.
+- **PostgreSQL `CHECK` constraints:** `ticket_price >= 0`, `seats_available >= 0`, `tickets >= 1`, `ticket_price_at_booking >= 0`, `total_price >= 0`.
+- **Strict Option 4A Deletion Integrity:** `ON DELETE RESTRICT` physically blocks accidental cascade deletion of booking history. Deleting an event with confirmed bookings returns `409 Conflict`; deleting an event with only cancelled bookings soft-deletes the event (`deleted_at = NOW()`) so historical bookings remain intact.
+
+---
+
+## Business Rules Implemented
+
+| Rule | Description | Enforcement |
+|---|---|---|
+| **Rule 1** | Unique Event Code (create & update, case-insensitive) | Service check + PostgreSQL partial unique index → `409` |
+| **Rule 2** | Ticket count must be whole number ≥ 1 | Zod `.int().min(1)` + DB `CHECK` → `400` |
+| **Rule 3** | Requested tickets ≤ `seatsAvailable`; failed booking never changes seats | Row-locked transaction check → `400` |
+| **Rule 4** | Cannot book events that have already started | `event.date_time <= NOW()` check → `400` |
+| **Rule 5** | Booking stores user, event, tickets, locked price, total, timestamp, status | Prisma `Booking` model |
+| **Rule 6** | `totalPrice = ticketPriceAtBooking × tickets`, preserved if event price changes | `Prisma.Decimal` snapshot on `Booking` |
+| **Rule 7** | Only the booking creator can cancel a booking | `booking.user_id !== requesterId` → `403` |
+| **Rule 8** | Cancellation permitted only before event start | `event.date_time <= NOW()` check → `400` |
+| **Rule 9** | Cancelling restores booked tickets to `seatsAvailable` | Atomic increment inside transaction |
+| **Rule 10** | Cancelled booking cannot be cancelled twice | `status === CANCELLED` check → `409` |
+| **Rule 11** | Atomic booking & cancellation preventing concurrent overselling | PostgreSQL `SELECT ... FOR UPDATE` inside `prisma.$transaction` |
+
+---
+
+## API Endpoint Summary
+
+Full request/response contracts are documented in [`docs/api-contract.md`](docs/api-contract.md).
+
+| Method | Endpoint | Access | Notes |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | Verifies API + PostgreSQL connectivity |
+| `POST` | `/api/auth/register` | Public | Always assigns `USER` role; hashes password |
+| `POST` | `/api/auth/login` | Public | Issues signed JWT |
+| `GET` | `/api/auth/me` | Authenticated | Supplementary session-restore endpoint |
+| `POST` | `/api/events` | **Admin** | Create event (Rule 1 unique `eventCode`) |
+| `GET` | `/api/events` | Authenticated | Upcoming events (paginated & sortable) |
+| `GET` | `/api/events/search` | Authenticated | Filter by name, venue, category, date range, price range |
+| `GET` | `/api/events/:id` | Authenticated | Supplementary single-event read |
+| `PUT` | `/api/events/:id` | **Admin** | Update event (Rule 1 unique `eventCode`) |
+| `DELETE` | `/api/events/:id` | **Admin** | Strict Option 4A delete (`409` if confirmed bookings) |
+| `POST` | `/api/events/:id/add-seats` | **Admin** | Atomically add seats (`{ "seats": 50 }`) |
+| `POST` | `/api/events/:id/book` | Authenticated | Atomically book tickets (`{ "tickets": 2 }`) |
+| `GET` | `/api/bookings/me` | Authenticated | Logged-in user's bookings |
+| `GET` | `/api/bookings/:id` | Owner / Admin | Supplementary booking receipt detail |
+| `POST` | `/api/bookings/:id/cancel` | **Owner Only** | Cancel pre-event booking & restore seats |
+| `GET` | `/api/admin/dashboard` | **Admin** | Supplementary live KPIs, alerts & recent bookings |
+
+---
+
+## Authentication & Authorization
+
+- Passwords are hashed using `bcryptjs` with configurable `BCRYPT_SALT_ROUNDS`.
+- `POST /api/auth/register` strips any client-supplied `role` field and always creates `Role.USER`.
+- Administrator accounts are provisioned safely via environment variables (`SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`) in `backend/prisma/seed.ts` — never hardcoded in source code.
+- JWTs are signed with `JWT_SECRET` (minimum 32 characters validated on startup) and verified via `Authorization: Bearer <token>`.
+- When the frontend receives a `401` for an expired or invalid token, it clears local session storage and redirects cleanly to `/login` with a session-expired notice.
+
+---
+
+## Local Setup & Running Guide
+
+### Prerequisites
+- **Node.js** v20+ (verified on v22.22.2) & **npm** v10+
+- **Docker Desktop** (for isolated PostgreSQL 16 dev & test databases)
+- **Git**
+
+### 1. Clone & Configure Environment Variables
+Copy the example environment files and set your own credentials:
+
+```powershell
+# Root Docker Compose env (PostgreSQL 16 dev on port 5433, test on port 5434)
+Copy-Item .env.example .env
+
+# Backend dev env (and backend/.env.test pointing to port 5434 for tests)
+Copy-Item backend\.env.example backend\.env
+
+# Frontend env
+Copy-Item frontend\.env.example frontend\.env
+```
+
+> Make sure the passwords in `.env` match `DATABASE_URL` in `backend/.env` and `backend/.env.test`.
+
+### 2. Start Isolated PostgreSQL 16 Containers (Docker Compose)
+```powershell
+docker compose up -d --wait
+docker compose ps
+```
+- Dev DB: `127.0.0.1:5433` (`stagepass_dev`, persistent volume `stagepass_pg_dev_data`)
+- Test DB: `127.0.0.1:5434` (`stagepass_test`, persistent volume `stagepass_pg_test_data`)
+
+### 3. Install Dependencies
+```powershell
+npm --prefix backend install
+npm --prefix frontend install
+```
+
+### 4. Apply Prisma Migrations & Seed Development Data
+```powershell
+# Apply migrations to dev DB, generate Prisma Client, and seed Admin + sample events
+Set-Location backend
+npx prisma migrate deploy
+npx prisma generate
+npm run prisma:seed
+
+# Apply migrations to the isolated test DB
+$env:DATABASE_URL="postgresql://stagepass_test:<your_test_password>@127.0.0.1:5434/stagepass_test?schema=public"
+npx prisma migrate deploy
+Set-Location ..
+```
+
+### 5. Run the Application Locally
+Open two terminals from the repository root:
+
+**Terminal 1 — Backend API (`http://localhost:4000`):**
+```powershell
+npm --prefix backend run dev
+```
+
+**Terminal 2 — Frontend SPA (`http://localhost:5173`):**
+```powershell
+npm --prefix frontend run dev
+```
+
+Open `http://localhost:5173` in your browser. Log in as a newly registered customer via `/register`, or sign in as the seeded admin using the `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` configured in your `backend/.env`.
+
+---
+
+## Running Automated Tests & Test Report
+
+### Backend Tests (Vitest + Supertest against isolated PostgreSQL 16 test DB)
+```powershell
+npm --prefix backend test
+npm --prefix backend run test:coverage
+```
+
+### Frontend Tests (Vitest + React Testing Library)
+```powershell
+npm --prefix frontend test
+npm --prefix frontend run test:coverage
+```
+
+### Latest Verified Test Results
+Full details are available in [`docs/test-report.md`](docs/test-report.md):
+- **Backend:** **54 / 54 passed** (6 test files) — **92.82% statements | 84.07% branches | 100% functions | 92.82% lines** (includes 5-way concurrent overselling safety test).
+- **Frontend:** **10 / 10 passed** (4 test files) — covers registration, login, event listing/search/filters, ticket subtotal & booking, sold-out/past disabled states, cancellation confirmation modal, and `AdminRoute` RBAC.
+- **Typecheck, ESLint & Production Builds:** **0 errors, 0 warnings** across both `backend/` and `frontend/`.
+
+---
+
+## Screenshots
+
+Live application screenshots can be placed in [`docs/screenshots/`](docs/screenshots/) (for example: Landing Page, Events Dashboard, Event Details, Booking Confirmation, My Bookings, Admin Dashboard, Manage Events & Delete Confirmation).
+
+---
+
+## Git Workflow
+
+- Started as a brand-new repository (`main` branch).
+- Follows **Conventional Commits** (`chore:`, `docs:`, `test:`, `feat:`, `refactor:`).
+- Preserves granular **Red → Green → Refactor** commits without squashing TDD history.
+- Every AI-assisted commit includes the transparent co-authorship trailer after two blank lines:
+  ```text
+  Co-authored-by: Antigravity <antigravity@users.noreply.github.com>
+  ```
+- Complete unedited AI session history is stored in [`prompts/`](prompts/).
+
+---
+
+## Troubleshooting
+
+- **Docker daemon not reachable on Windows:** Launch **Docker Desktop**, wait until the engine indicator turns green, then run `docker compose up -d --wait`.
+- **Prisma `P1001` connection error:** Confirm `docker compose ps` shows both `stagepass-postgres-dev` (5433) and `stagepass-postgres-test` (5434) as `(healthy)`, and verify passwords match between root `.env` and `backend/.env` / `backend/.env.test`.
+- **Seed script fails with missing admin env vars:** Ensure `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`, and `SEED_ADMIN_PASSWORD` are set in `backend/.env`.
+- **CORS issues locally:** Verify `CORS_ORIGIN=http://localhost:5173` in `backend/.env`.
+
+---
+
+## My AI Usage
+
+### AI Tools Used
+1. **Google Antigravity (Gemini)** — Used as an AI pair-programming assistant across requirements analysis, architecture planning, backend TDD cycles, frontend React/Tailwind implementation, debugging, and documentation.
+2. **Google Stitch** — Used prior to coding to design the 14 StagePass UI screens and the StagePass Design System specification stored in `ui design/`.
+
+### How Each AI Tool Was Used
+- **Google Stitch:** Generated the visual source of truth for customer and admin screens (color tokens, typography scale, spacing rhythm, card hierarchy, and modal patterns).
+- **Google Antigravity:**
+  - Audited both assessment PDFs and the 14 Stitch HTML screens to produce the Requirements Traceability Matrix, database ER schema, REST API contract, and ambiguity resolutions before writing code.
+  - Practiced disciplined **Red → Green → Refactor** TDD: wrote failing unit and Supertest integration tests first, ran them to confirm expected failures, implemented minimal layered code to pass, and refactored cleanly.
+  - Implemented PostgreSQL `FOR UPDATE` transactional row locking for concurrent booking safety, `ON DELETE RESTRICT` + soft-delete preservation of cancelled booking history, and `Prisma.Decimal` monetary math.
+  - Built the React + TypeScript + Tailwind SPA matching the StagePass design tokens and wrote React Testing Library suites.
+  - Generated structured API documentation, test reports, and README documentation based strictly on observed command outputs.
+
+### Manual Review & Validation
+- Reviewed and approved the Phase 1–2 architecture blueprint and made explicit architectural decisions on:
+  - Isolated Docker Compose PostgreSQL 16 setup (ports `5433`/`5434` to avoid conflicting with local PostgreSQL).
+  - Option 4A strict deletion integrity (`409 Conflict` when confirmed bookings exist; preserving cancelled booking history without cascade deletion).
+  - The 4 supplementary protected read endpoints (`GET /api/auth/me`, `GET /api/events/:id`, `GET /api/bookings/:id`, `GET /api/admin/dashboard`) alongside the 11 mandatory endpoints.
+- Verified Docker Desktop setup, reviewed checkpoints at each phase boundary, and inspected actual test, lint, typecheck, and build outputs.
+
+### Reflection on Impact
+Using AI within a structured, checkpoint-driven TDD workflow accelerated boilerplate scaffolding (Prisma schema, Zod validators, Express plumbing, Tailwind design token configuration, and 14 React screens) while keeping engineering quality high. Writing failing tests first before every backend feature acted as an objective guardrail against subtle AI mistakes—such as Windows filename-casing collisions, TypeScript ambient typing gaps, or weak concurrency handling—so speed and software craftsmanship reinforced each other rather than trading off.
