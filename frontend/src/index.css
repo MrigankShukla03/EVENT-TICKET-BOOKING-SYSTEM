@@ -6,6 +6,14 @@
   body {
     @apply bg-light-surface text-light-on-surface font-body antialiased;
   }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-light-surface;
+  }
 }
 
 .material-symbols-outlined {

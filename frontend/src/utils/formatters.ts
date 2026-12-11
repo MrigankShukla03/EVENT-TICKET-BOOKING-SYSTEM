@@ -1,43 +1,58 @@
+import { APP_LOCALE_CONFIG } from '../config/locale';
+
 export function formatCurrency(amount: string | number): string {
   const numeric = typeof amount === 'number' ? amount : Number(amount);
-  if (!Number.isFinite(numeric)) {
-    return '$0.00';
-  }
-  return new Intl.NumberFormat('en-US', {
+  const safeValue = Number.isFinite(numeric) ? numeric : 0;
+  return new Intl.NumberFormat(APP_LOCALE_CONFIG.locale, {
     style: 'currency',
-    currency: 'USD',
+    currency: APP_LOCALE_CONFIG.currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(numeric);
+  }).format(safeValue);
 }
 
 /**
- * Computes unitPrice * quantity using integer cents to avoid JS float drift.
+ * Computes unitPrice * quantity using integer minor units (paise) to avoid JS float drift.
  */
 export function calculateSubtotal(unitPrice: string | number, quantity: number): string {
-  const cents = Math.round(Number(unitPrice) * 100);
-  if (!Number.isFinite(cents) || !Number.isInteger(quantity) || quantity < 0) {
+  const minorUnits = Math.round(Number(unitPrice) * 100);
+  if (!Number.isFinite(minorUnits) || !Number.isInteger(quantity) || quantity < 0) {
     return '0.00';
   }
-  return ((cents * quantity) / 100).toFixed(2);
+  return ((minorUnits * quantity) / 100).toFixed(2);
 }
 
-export function formatEventDateTime(isoString: string): string {
+export function formatEventDate(isoString: string): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
     return isoString;
   }
-  const datePart = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
+  return new Intl.DateTimeFormat(APP_LOCALE_CONFIG.locale, {
     day: 'numeric',
+    month: 'short',
     year: 'numeric',
+    timeZone: APP_LOCALE_CONFIG.timeZone,
   }).format(date);
-  const timePart = new Intl.DateTimeFormat('en-US', {
+}
+
+export function formatEventTime(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const timeStr = new Intl.DateTimeFormat(APP_LOCALE_CONFIG.locale, {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
+    timeZone: APP_LOCALE_CONFIG.timeZone,
   }).format(date);
-  return `${datePart} · ${timePart}`;
+  return `${timeStr} ${APP_LOCALE_CONFIG.timeZoneLabel}`;
+}
+
+export function formatEventDateTime(isoString: string): string {
+  const datePart = formatEventDate(isoString);
+  const timePart = formatEventTime(isoString);
+  return timePart ? `${datePart} · ${timePart}` : datePart;
 }
 
 export function formatBookingReference(bookingId: string): string {
@@ -64,11 +79,38 @@ export function isEventLowCapacity(seatsAvailable: number): boolean {
   return seatsAvailable > 0 && seatsAvailable <= 20;
 }
 
-export function toDateTimeLocalValue(isoString: string): string {
+/**
+ * Splits an ISO timestamp into YYYY-MM-DD and HH:MM in the configured application timezone
+ * for separate Date and Time form inputs.
+ */
+export function splitIsoToDateAndTime(isoString: string): { date: string; time: string } {
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  if (Number.isNaN(date.getTime())) {
+    return { date: '', time: '' };
+  }
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: APP_LOCALE_CONFIG.timeZone,
+  }).formatToParts(date);
+
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return {
+    date: `${map.year}-${map.month}-${map.day}`,
+    time: `${map.hour}:${map.minute}`,
+  };
+}
+
+/**
+ * Combines YYYY-MM-DD and HH:MM local form inputs into a canonical ISO-8601 timestamp.
+ */
+export function combineDateAndTimeToIso(dateStr: string, timeStr: string): string {
+  const combined = new Date(`${dateStr}T${timeStr}`);
+  return combined.toISOString();
 }
 
 export const EVENT_CATEGORIES = [
@@ -113,6 +155,12 @@ export function getCategoryAccent(category: string): {
     return {
       gradient: 'from-[#241F5E] via-[#003EA8] to-[#712AE2]',
       icon: 'architecture',
+    };
+  }
+  if (key.includes('comedy')) {
+    return {
+      gradient: 'from-[#4C1D95] via-[#712AE2] to-[#2563EB]',
+      icon: 'mic',
     };
   }
   return {

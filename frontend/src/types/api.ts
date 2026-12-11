@@ -62,9 +62,12 @@ export interface PaginationMeta {
 
 export interface AdminDashboardData {
   stats: {
+    totalEvents: number;
     totalUpcomingEvents: number;
+    soldOutUpcomingEvents: number;
     totalSeatsAvailable: number;
     totalConfirmedBookings: number;
+    totalCancelledBookings: number;
     totalTicketsSold: number;
     grossConfirmedRevenue: string;
   };
