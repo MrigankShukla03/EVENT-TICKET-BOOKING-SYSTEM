@@ -46,17 +46,17 @@ describe('Auth forms (Registration & Login)', () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText(/Full name/i), 'Aarav Sharma');
-    await user.type(screen.getByLabelText(/Email address/i), 'aarav@example.com');
+    await user.type(screen.getByLabelText(/^Full name$/i), 'Aarav Sharma');
+    await user.type(screen.getByLabelText(/^Email address$/i), 'aarav@example.com');
     await user.type(screen.getByLabelText(/^Password$/i), 'StrongPass1');
-    await user.type(screen.getByLabelText(/Confirm password/i), 'MismatchPass1');
+    await user.type(screen.getByLabelText(/^Confirm password$/i), 'MismatchPass1');
     await user.click(screen.getByRole('button', { name: /Create Account/i }));
 
     expect(await screen.findByText(/Passwords do not match/i)).toBeInTheDocument();
     expect(authApi.register).not.toHaveBeenCalled();
 
-    await user.clear(screen.getByLabelText(/Confirm password/i));
-    await user.type(screen.getByLabelText(/Confirm password/i), 'StrongPass1');
+    await user.clear(screen.getByLabelText(/^Confirm password$/i));
+    await user.type(screen.getByLabelText(/^Confirm password$/i), 'StrongPass1');
     await user.click(screen.getByRole('button', { name: /Create Account/i }));
 
     await waitFor(() => {
@@ -94,8 +94,8 @@ describe('Auth forms (Registration & Login)', () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText(/Email address/i), 'priya@example.com');
-    await user.type(screen.getByLabelText(/Password/i), 'Password123!');
+    await user.type(screen.getByLabelText(/^Email address$/i), 'priya@example.com');
+    await user.type(screen.getByLabelText(/^Password$/i), 'Password123!');
     await user.click(screen.getByRole('button', { name: /Log In/i }));
 
     await waitFor(() => {

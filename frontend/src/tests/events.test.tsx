@@ -27,10 +27,10 @@ function makeEvent(overrides?: Partial<EventItem>): EventItem {
     id: 'evt-1',
     eventCode: 'EVT-1042',
     name: 'Midnight Synthwave Live',
-    venue: 'The Fillmore Auditorium',
+    venue: 'Royal Opera House, Mumbai',
     category: 'Concert',
     dateTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-    ticketPrice: '49.50',
+    ticketPrice: '1499.50',
     seatsAvailable: 12,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -43,12 +43,17 @@ describe('Events Dashboard & Event Details Booking Flows', () => {
     vi.clearAllMocks();
   });
 
-  it('lists upcoming events and invokes search API when filters are applied', async () => {
+  it('lists upcoming events with INR formatting, View Details + Book Tickets CTAs, result count, and individual filter chip clearing', async () => {
     const user = userEvent.setup();
-    vi.mocked(eventsApi.list).mockResolvedValueOnce({
-      events: [makeEvent()],
-      meta: { page: 1, limit: 9, total: 1, totalPages: 1 },
-    });
+    vi.mocked(eventsApi.list)
+      .mockResolvedValueOnce({
+        events: [makeEvent()],
+        meta: { page: 1, limit: 9, total: 1, totalPages: 1 },
+      })
+      .mockResolvedValueOnce({
+        events: [makeEvent()],
+        meta: { page: 1, limit: 9, total: 1, totalPages: 1 },
+      });
     vi.mocked(eventsApi.search).mockResolvedValueOnce({
       events: [makeEvent({ id: 'evt-2', name: 'Jazz Evening', eventCode: 'EVT-1044' })],
       meta: { page: 1, limit: 9, total: 1, totalPages: 1 },
@@ -61,30 +66,59 @@ describe('Events Dashboard & Event Details Booking Flows', () => {
     );
 
     expect(await screen.findByText('Midnight Synthwave Live')).toBeInTheDocument();
-    expect(screen.getByText('$49.50')).toBeInTheDocument();
+    expect(screen.getByText(/₹\s?1,499\.50/)).toBeInTheDocument();
+    expect(screen.getByTestId('events-result-count')).toHaveTextContent('Showing 1 upcoming event');
+    expect(screen.getByRole('link', { name: /View Details/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Book Tickets/i })).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/Event Name/i), 'Jazz');
     await user.click(screen.getByRole('button', { name: /Apply Filters/i }));
 
     await waitFor(() => {
-      expect(eventsApi.search).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Jazz' }),
-      );
+      expect(eventsApi.search).toHaveBeenCalledWith(expect.objectContaining({ name: 'Jazz' }));
     });
     expect(await screen.findByText('Jazz Evening')).toBeInTheDocument();
+
+    // Clear individual filter chip
+    await user.click(screen.getByRole('button', { name: /Remove filter Name: Jazz/i }));
+    expect(await screen.findByText('Midnight Synthwave Live')).toBeInTheDocument();
   });
 
-  it('calculates subtotal dynamically and completes booking on EventDetailsPage', async () => {
+  it('validates invalid min/max price range on client before hitting search API', async () => {
     const user = userEvent.setup();
-    const event = makeEvent({ ticketPrice: '19.99', seatsAvailable: 5 });
+    vi.mocked(eventsApi.list).mockResolvedValueOnce({
+      events: [makeEvent()],
+      meta: { page: 1, limit: 9, total: 1, totalPages: 1 },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/events']}>
+        <EventsDashboardPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Midnight Synthwave Live')).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Min Price/i), '2000');
+    await user.type(screen.getByLabelText(/Max Price/i), '500');
+    await user.click(screen.getByRole('button', { name: /Apply Filters/i }));
+
+    expect(
+      await screen.findByText(/Minimum price cannot be greater than maximum price/i),
+    ).toBeInTheDocument();
+    expect(eventsApi.search).not.toHaveBeenCalled();
+  });
+
+  it('calculates INR subtotal dynamically and completes booking on EventDetailsPage', async () => {
+    const user = userEvent.setup();
+    const event = makeEvent({ ticketPrice: '199.99', seatsAvailable: 5 });
     vi.mocked(eventsApi.getById).mockResolvedValueOnce(event);
     vi.mocked(bookingsApi.bookEvent).mockResolvedValueOnce({
       id: 'bk-123',
       userId: 'u-1',
       eventId: event.id,
       tickets: 3,
-      ticketPriceAtBooking: '19.99',
-      totalPrice: '59.97',
+      ticketPriceAtBooking: '199.99',
+      totalPrice: '599.97',
       bookingDateTime: new Date().toISOString(),
       status: 'CONFIRMED',
       createdAt: new Date().toISOString(),
@@ -102,20 +136,24 @@ describe('Events Dashboard & Event Details Booking Flows', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('heading', { name: /Midnight Synthwave Live/i })).toBeInTheDocument();
-    expect(screen.getByTestId('booking-total-price')).toHaveTextContent('$19.99');
+    expect(
+      await screen.findByRole('heading', { name: /Midnight Synthwave Live/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('booking-total-price')).toHaveTextContent(/₹\s?199\.99/);
 
     await user.click(screen.getByRole('button', { name: /Increase ticket quantity/i }));
     await user.click(screen.getByRole('button', { name: /Increase ticket quantity/i }));
 
-    expect(screen.getByTestId('booking-total-price')).toHaveTextContent('$59.97');
+    expect(screen.getByTestId('booking-total-price')).toHaveTextContent(/₹\s?599\.97/);
 
     await user.click(screen.getByRole('button', { name: /Book 3 Tickets/i }));
 
     await waitFor(() => {
       expect(bookingsApi.bookEvent).toHaveBeenCalledWith(event.id, 3);
     });
-    expect(await screen.findByRole('heading', { name: /Booking Confirmed Screen/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Booking Confirmed Screen/i }),
+    ).toBeInTheDocument();
   });
 
   it('disables booking button and shows Sold Out alert when seatsAvailable is 0', async () => {

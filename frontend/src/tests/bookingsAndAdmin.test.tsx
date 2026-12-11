@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminRoute } from '../components/routing/RouteGuards';
 import { AuthContext, type AuthContextValue } from '../context/authContextValue';
+import { BookingConfirmationPage } from '../pages/BookingConfirmationPage';
+import { BookingDetailsPage } from '../pages/BookingDetailsPage';
 import { MyBookingsPage } from '../pages/MyBookingsPage';
 import { bookingsApi } from '../services/bookingsApi';
 import type { BookingItem, Role } from '../types/api';
@@ -11,6 +13,7 @@ import type { BookingItem, Role } from '../types/api';
 vi.mock('../services/bookingsApi', () => ({
   bookingsApi: {
     getMyBookings: vi.fn(),
+    getById: vi.fn(),
     cancelBooking: vi.fn(),
   },
 }));
@@ -42,8 +45,8 @@ function makeBooking(overrides?: Partial<BookingItem>): BookingItem {
     userId: 'user-1',
     eventId: 'evt-1',
     tickets: 2,
-    ticketPriceAtBooking: '49.00',
-    totalPrice: '98.00',
+    ticketPriceAtBooking: '1499.00',
+    totalPrice: '2998.00',
     bookingDateTime: new Date().toISOString(),
     status: 'CONFIRMED',
     createdAt: new Date().toISOString(),
@@ -52,10 +55,10 @@ function makeBooking(overrides?: Partial<BookingItem>): BookingItem {
       id: 'evt-1',
       eventCode: 'EVT-1042',
       name: 'Midnight Synthwave Live',
-      venue: 'The Fillmore',
+      venue: 'Royal Opera House, Mumbai',
       category: 'Concert',
       dateTime: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
-      ticketPrice: '75.00',
+      ticketPrice: '1999.00',
       seatsAvailable: 20,
       isDeleted: false,
     },
@@ -64,12 +67,12 @@ function makeBooking(overrides?: Partial<BookingItem>): BookingItem {
   };
 }
 
-describe('My Bookings Cancellation & Admin Access Controls', () => {
+describe('My Bookings, Confirmation, Details & Admin Access Controls', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('displays user bookings and cancels an eligible booking via confirmation modal', async () => {
+  it('displays user bookings with INR total, booked timestamp, and cancels via confirmation modal', async () => {
     const user = userEvent.setup();
     const upcomingBooking = makeBooking();
     const cancelledBooking = makeBooking({ status: 'CANCELLED' });
@@ -86,7 +89,8 @@ describe('My Bookings Cancellation & Admin Access Controls', () => {
     );
 
     expect(await screen.findByText('Midnight Synthwave Live')).toBeInTheDocument();
-    expect(screen.getByText('$98.00')).toBeInTheDocument();
+    expect(screen.getByText(/₹\s?2,998\.00/)).toBeInTheDocument();
+    expect(screen.getByText(/Booked on:/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^Cancel$/i }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
@@ -97,6 +101,52 @@ describe('My Bookings Cancellation & Admin Access Controls', () => {
       expect(bookingsApi.cancelBooking).toHaveBeenCalledWith(upcomingBooking.id);
     });
     expect(await screen.findByText(/seat\(s\) restored/i)).toBeInTheDocument();
+  });
+
+  it('renders BookingConfirmationPage with booking reference and View My Bookings link', async () => {
+    const booking = makeBooking();
+    vi.mocked(bookingsApi.getById).mockResolvedValueOnce(booking);
+
+    render(
+      <MemoryRouter initialEntries={[`/bookings/${booking.id}/confirmation`]}>
+        <Routes>
+          <Route path="/bookings/:id/confirmation" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/Your tickets are booked!/i)).toBeInTheDocument();
+    expect(screen.getByText('BK-AAAAAAAA')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /View My Bookings/i })).toBeInTheDocument();
+  });
+
+  it('renders BookingDetailsPage and opens confirmation modal before cancelling', async () => {
+    const user = userEvent.setup();
+    const booking = makeBooking();
+    vi.mocked(bookingsApi.getById).mockResolvedValueOnce(booking);
+    vi.mocked(bookingsApi.cancelBooking).mockResolvedValueOnce(
+      makeBooking({ status: 'CANCELLED' }),
+    );
+
+    render(
+      <AuthContext.Provider value={makeAuthContext('USER')}>
+        <MemoryRouter initialEntries={[`/bookings/${booking.id}`]}>
+          <Routes>
+            <Route path="/bookings/:id" element={<BookingDetailsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(await screen.findByText('Midnight Synthwave Live')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Cancel Booking/i }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Confirm Cancellation/i }));
+    await waitFor(() => {
+      expect(bookingsApi.cancelBooking).toHaveBeenCalledWith(booking.id);
+    });
+    expect(await screen.findByText(/already been cancelled/i)).toBeInTheDocument();
   });
 
   it('blocks regular USER from accessing AdminRoute and redirects to /events', async () => {
@@ -113,7 +163,9 @@ describe('My Bookings Cancellation & Admin Access Controls', () => {
       </AuthContext.Provider>,
     );
 
-    expect(await screen.findByRole('heading', { name: /Customer Events Redirect/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Customer Events Redirect/i }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Secret Admin Console/i)).not.toBeInTheDocument();
   });
 
@@ -131,6 +183,8 @@ describe('My Bookings Cancellation & Admin Access Controls', () => {
       </AuthContext.Provider>,
     );
 
-    expect(await screen.findByRole('heading', { name: /Secret Admin Console/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Secret Admin Console/i }),
+    ).toBeInTheDocument();
   });
 });

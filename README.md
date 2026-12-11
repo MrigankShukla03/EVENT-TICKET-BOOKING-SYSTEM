@@ -232,8 +232,8 @@ npm --prefix frontend run test:coverage
 
 ### Latest Verified Test Results
 Full details are available in [`docs/test-report.md`](docs/test-report.md):
-- **Backend:** **54 / 54 passed** (6 test files) — **92.82% statements | 84.07% branches | 100% functions | 92.82% lines** (includes 5-way concurrent overselling safety test).
-- **Frontend:** **10 / 10 passed** (4 test files) — covers registration, login, event listing/search/filters, ticket subtotal & booking, sold-out/past disabled states, cancellation confirmation modal, and `AdminRoute` RBAC.
+- **Backend:** **54 / 54 passed** (6 test files) — **92.96% statements | 84.07% branches | 100% functions | 92.96% lines** (includes 5-way concurrent overselling safety test and verified `stagepass_test` DB isolation).
+- **Frontend:** **22 / 22 passed** (6 test files) — **81.05% statements | 69.07% branches | 81.05% lines** — covers central INR (`₹`, `en-IN`, `IST`) formatting, password visibility toggles, toast notifications, registration/login, event listing/search/individual filter chips, ticket subtotal & booking, sold-out/past disabled states, booking confirmation/details/cancellation modals, `AdminRoute` RBAC, and all Admin Console workflows.
 - **Typecheck, ESLint & Production Builds:** **0 errors, 0 warnings** across both `backend/` and `frontend/`.
 
 ---

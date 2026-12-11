@@ -198,11 +198,14 @@ Authorization: Bearer <JWT_TOKEN>
 {
   "data": {
     "stats": {
-      "totalUpcomingEvents": 6,
-      "totalSeatsAvailable": 569,
+      "totalEvents": 8,
+      "totalUpcomingEvents": 7,
+      "soldOutUpcomingEvents": 1,
+      "totalSeatsAvailable": 567,
       "totalConfirmedBookings": 12,
+      "totalCancelledBookings": 2,
       "totalTicketsSold": 28,
-      "grossConfirmedRevenue": "1840.50"
+      "grossConfirmedRevenue": "42500.00"
     },
     "lowCapacityEvents": [],
     "recentBookings": []
