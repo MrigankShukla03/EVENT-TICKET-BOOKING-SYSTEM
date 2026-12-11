@@ -4,7 +4,9 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Alert } from '../components/ui/Alert';
+import { PasswordInput } from '../components/ui/PasswordInput';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
 import { extractApiErrorMessage } from '../services/apiClient';
 
 const registerFormSchema = z
@@ -23,6 +25,7 @@ type RegisterFormValues = z.infer<typeof registerFormSchema>;
 
 export function RegisterPage() {
   const { register: registerUser } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -37,7 +40,11 @@ export function RegisterPage() {
   const onSubmit = async (values: RegisterFormValues) => {
     setServerError(null);
     try {
-      await registerUser(values.name, values.email, values.password);
+      const user = await registerUser(values.name, values.email, values.password);
+      showToast({
+        variant: 'success',
+        message: `Account created! Welcome to StagePass, ${user.name}.`,
+      });
       navigate('/events', { replace: true });
     } catch (error) {
       setServerError(extractApiErrorMessage(error, 'Unable to create your account.'));
@@ -108,53 +115,24 @@ export function RegisterPage() {
             )}
           </div>
 
-          <div>
-            <label
-              htmlFor="register-password"
-              className="block font-label text-label-md text-light-on-surface mb-1.5"
-            >
-              Password
-            </label>
-            <input
-              id="register-password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="Minimum 8 characters"
-              {...register('password')}
-              className="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-accent focus:ring-accent"
-            />
-            {errors.password ? (
-              <p className="mt-1 font-body text-body-sm text-light-error">
-                {errors.password.message}
-              </p>
-            ) : (
-              <p className="mt-1 font-body text-body-sm text-light-on-surface-variant">
-                Must be at least 8 characters long.
-              </p>
-            )}
-          </div>
+          <PasswordInput
+            id="register-password"
+            label="Password"
+            autoComplete="new-password"
+            placeholder="Minimum 8 characters"
+            helperText="Must be at least 8 characters long."
+            error={errors.password?.message}
+            {...register('password')}
+          />
 
-          <div>
-            <label
-              htmlFor="register-confirm-password"
-              className="block font-label text-label-md text-light-on-surface mb-1.5"
-            >
-              Confirm password
-            </label>
-            <input
-              id="register-confirm-password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="Re-enter your password"
-              {...register('confirmPassword')}
-              className="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-accent focus:ring-accent"
-            />
-            {errors.confirmPassword && (
-              <p className="mt-1 font-body text-body-sm text-light-error">
-                {errors.confirmPassword.message}
-              </p>
-            )}
-          </div>
+          <PasswordInput
+            id="register-confirm-password"
+            label="Confirm password"
+            autoComplete="new-password"
+            placeholder="Re-enter your password"
+            error={errors.confirmPassword?.message}
+            {...register('confirmPassword')}
+          />
 
           <button
             type="submit"

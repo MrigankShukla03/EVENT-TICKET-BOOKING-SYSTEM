@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { EventCard } from '../components/events/EventCard';
 import { Alert } from '../components/ui/Alert';
-import { EmptyState, LoadingSpinner } from '../components/ui/FeedbackStates';
+import { EmptyState } from '../components/ui/FeedbackStates';
+import { EventCardSkeletonGrid } from '../components/ui/Skeletons';
+import { APP_LOCALE_CONFIG } from '../config/locale';
 import { extractApiErrorMessage } from '../services/apiClient';
 import { eventsApi } from '../services/eventsApi';
 import type { EventItem, PaginationMeta } from '../types/api';
-import { EVENT_CATEGORIES } from '../utils/formatters';
+import { EVENT_CATEGORIES, formatCurrency } from '../utils/formatters';
 
 interface FilterState {
   name: string;
@@ -45,6 +47,7 @@ export function EventsDashboardPage() {
     ...DEFAULT_FILTERS,
     category: searchParams.get('category') ?? '',
   }));
+  const [validationError, setValidationError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -103,24 +106,90 @@ export function EventsDashboardPage() {
     void fetchEvents();
   }, [fetchEvents]);
 
+  const validateFilters = (candidate: FilterState): string | null => {
+    if (candidate.minPrice && Number(candidate.minPrice) < 0) {
+      return 'Minimum price cannot be negative.';
+    }
+    if (candidate.maxPrice && Number(candidate.maxPrice) < 0) {
+      return 'Maximum price cannot be negative.';
+    }
+    if (
+      candidate.minPrice &&
+      candidate.maxPrice &&
+      Number(candidate.minPrice) > Number(candidate.maxPrice)
+    ) {
+      return 'Minimum price cannot be greater than maximum price.';
+    }
+    if (candidate.dateFrom && candidate.dateTo && candidate.dateFrom > candidate.dateTo) {
+      return 'From date cannot be later than To date.';
+    }
+    return null;
+  };
+
   const handleApplyFilters = (e: React.FormEvent) => {
     e.preventDefault();
+    const issue = validateFilters(filters);
+    if (issue) {
+      setValidationError(issue);
+      return;
+    }
+    setValidationError(null);
     setPage(1);
     setAppliedFilters({ ...filters });
   };
 
   const handleCategorySelect = (category: string) => {
+    setValidationError(null);
     const next = { ...filters, category };
     setFilters(next);
     setPage(1);
     setAppliedFilters(next);
   };
 
+  const handleClearSingleFilter = (key: keyof FilterState) => {
+    setValidationError(null);
+    const nextFilters = { ...filters, [key]: '' };
+    const nextApplied = { ...appliedFilters, [key]: '' };
+    setFilters(nextFilters);
+    setAppliedFilters(nextApplied);
+    setPage(1);
+  };
+
   const handleResetFilters = () => {
+    setValidationError(null);
     setFilters(DEFAULT_FILTERS);
     setAppliedFilters(DEFAULT_FILTERS);
     setPage(1);
   };
+
+  const activeFilterChips: Array<{ key: keyof FilterState; label: string }> = [];
+  if (appliedFilters.name.trim()) {
+    activeFilterChips.push({ key: 'name', label: `Name: ${appliedFilters.name.trim()}` });
+  }
+  if (appliedFilters.venue.trim()) {
+    activeFilterChips.push({ key: 'venue', label: `Venue: ${appliedFilters.venue.trim()}` });
+  }
+  if (appliedFilters.category) {
+    activeFilterChips.push({ key: 'category', label: `Category: ${appliedFilters.category}` });
+  }
+  if (appliedFilters.dateFrom) {
+    activeFilterChips.push({ key: 'dateFrom', label: `From: ${appliedFilters.dateFrom}` });
+  }
+  if (appliedFilters.dateTo) {
+    activeFilterChips.push({ key: 'dateTo', label: `To: ${appliedFilters.dateTo}` });
+  }
+  if (appliedFilters.minPrice) {
+    activeFilterChips.push({
+      key: 'minPrice',
+      label: `Min: ${formatCurrency(appliedFilters.minPrice)}`,
+    });
+  }
+  if (appliedFilters.maxPrice) {
+    activeFilterChips.push({
+      key: 'maxPrice',
+      label: `Max: ${formatCurrency(appliedFilters.maxPrice)}`,
+    });
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg">
@@ -139,7 +208,10 @@ export function EventsDashboardPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label htmlFor="sort-events" className="font-label text-label-md text-light-on-surface-variant">
+          <label
+            htmlFor="sort-events"
+            className="font-label text-label-md text-light-on-surface-variant"
+          >
             Sort by:
           </label>
           <select
@@ -199,10 +271,14 @@ export function EventsDashboardPage() {
       <form
         onSubmit={handleApplyFilters}
         className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-card flex flex-col gap-gutter-md"
+        noValidate
       >
         <div className="flex items-center justify-between">
           <h2 className="font-title text-title-md text-light-on-surface flex items-center gap-2">
-            <span className="material-symbols-outlined text-light-secondary text-[20px]" aria-hidden="true">
+            <span
+              className="material-symbols-outlined text-light-secondary text-[20px]"
+              aria-hidden="true"
+            >
               tune
             </span>
             Search &amp; Filters
@@ -218,9 +294,14 @@ export function EventsDashboardPage() {
           )}
         </div>
 
+        {validationError && <Alert variant="error">{validationError}</Alert>}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-gutter-md">
           <div className="lg:col-span-2">
-            <label htmlFor="filter-name" className="block font-label text-label-sm text-light-on-surface-variant mb-1">
+            <label
+              htmlFor="filter-name"
+              className="block font-label text-label-sm text-light-on-surface-variant mb-1"
+            >
               Event Name
             </label>
             <input
@@ -234,7 +315,10 @@ export function EventsDashboardPage() {
           </div>
 
           <div className="lg:col-span-2">
-            <label htmlFor="filter-venue" className="block font-label text-label-sm text-light-on-surface-variant mb-1">
+            <label
+              htmlFor="filter-venue"
+              className="block font-label text-label-sm text-light-on-surface-variant mb-1"
+            >
               Venue
             </label>
             <input
@@ -248,8 +332,11 @@ export function EventsDashboardPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-min-price" className="block font-label text-label-sm text-light-on-surface-variant mb-1">
-              Min Price ($)
+            <label
+              htmlFor="filter-min-price"
+              className="block font-label text-label-sm text-light-on-surface-variant mb-1"
+            >
+              Min Price ({APP_LOCALE_CONFIG.currencySymbol})
             </label>
             <input
               id="filter-min-price"
@@ -264,15 +351,18 @@ export function EventsDashboardPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-max-price" className="block font-label text-label-sm text-light-on-surface-variant mb-1">
-              Max Price ($)
+            <label
+              htmlFor="filter-max-price"
+              className="block font-label text-label-sm text-light-on-surface-variant mb-1"
+            >
+              Max Price ({APP_LOCALE_CONFIG.currencySymbol})
             </label>
             <input
               id="filter-max-price"
               type="number"
               min="0"
               step="0.01"
-              placeholder="500"
+              placeholder="5000"
               value={filters.maxPrice}
               onChange={(e) => setFilters((f) => ({ ...f, maxPrice: e.target.value }))}
               className="w-full rounded border-light-outline-variant font-body text-body-md focus:border-accent focus:ring-accent"
@@ -280,7 +370,10 @@ export function EventsDashboardPage() {
           </div>
 
           <div className="lg:col-span-2">
-            <label htmlFor="filter-date-from" className="block font-label text-label-sm text-light-on-surface-variant mb-1">
+            <label
+              htmlFor="filter-date-from"
+              className="block font-label text-label-sm text-light-on-surface-variant mb-1"
+            >
               From Date
             </label>
             <input
@@ -293,7 +386,10 @@ export function EventsDashboardPage() {
           </div>
 
           <div className="lg:col-span-2">
-            <label htmlFor="filter-date-to" className="block font-label text-label-sm text-light-on-surface-variant mb-1">
+            <label
+              htmlFor="filter-date-to"
+              className="block font-label text-label-sm text-light-on-surface-variant mb-1"
+            >
               To Date
             </label>
             <input
@@ -317,12 +413,55 @@ export function EventsDashboardPage() {
             </button>
           </div>
         </div>
+
+        {/* Active Individual Filter Chips */}
+        {activeFilterChips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-light-outline-variant/60">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              Active filters:
+            </span>
+            {activeFilterChips.map((chip) => (
+              <span
+                key={chip.key}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm"
+              >
+                <span>{chip.label}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove filter ${chip.label}`}
+                  onClick={() => handleClearSingleFilter(chip.key)}
+                  className="hover:text-light-primary rounded-full"
+                >
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    close
+                  </span>
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
       </form>
+
+      {/* Search Result Count */}
+      {!isLoading && !error && meta && (
+        <div className="flex items-center justify-between font-body text-body-md text-light-on-surface-variant">
+          <p data-testid="events-result-count" className="tabular-nums">
+            {hasSearchCriteria
+              ? `Found ${meta.total} matching event${meta.total === 1 ? '' : 's'}`
+              : `Showing ${meta.total} upcoming event${meta.total === 1 ? '' : 's'}`}
+          </p>
+          {meta.totalPages > 1 && (
+            <p className="font-body text-body-sm tabular-nums">
+              Page {meta.page} of {meta.totalPages}
+            </p>
+          )}
+        </div>
+      )}
 
       {error && <Alert variant="error">{error}</Alert>}
 
       {isLoading ? (
-        <LoadingSpinner label="Loading upcoming events..." />
+        <EventCardSkeletonGrid count={6} />
       ) : events.length === 0 ? (
         <EmptyState
           icon="event_busy"

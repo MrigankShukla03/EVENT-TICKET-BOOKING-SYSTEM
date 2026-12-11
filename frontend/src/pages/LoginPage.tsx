@@ -4,7 +4,9 @@ import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Alert } from '../components/ui/Alert';
+import { PasswordInput } from '../components/ui/PasswordInput';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
 import { extractApiErrorMessage } from '../services/apiClient';
 
 const loginFormSchema = z.object({
@@ -16,6 +18,7 @@ type LoginFormValues = z.infer<typeof loginFormSchema>;
 
 export function LoginPage() {
   const { login, sessionNotice, clearSessionNotice } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -35,6 +38,7 @@ export function LoginPage() {
     clearSessionNotice();
     try {
       const user = await login(values.email, values.password);
+      showToast({ variant: 'success', message: `Welcome back, ${user.name}!` });
       if (from && from !== '/login' && from !== '/register') {
         navigate(from, { replace: true });
       } else {
@@ -93,27 +97,14 @@ export function LoginPage() {
             )}
           </div>
 
-          <div>
-            <label
-              htmlFor="login-password"
-              className="block font-label text-label-md text-light-on-surface mb-1.5"
-            >
-              Password
-            </label>
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Enter your password"
-              {...register('password')}
-              className="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-accent focus:ring-accent"
-            />
-            {errors.password && (
-              <p className="mt-1 font-body text-body-sm text-light-error">
-                {errors.password.message}
-              </p>
-            )}
-          </div>
+          <PasswordInput
+            id="login-password"
+            label="Password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            error={errors.password?.message}
+            {...register('password')}
+          />
 
           <button
             type="submit"

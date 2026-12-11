@@ -1,13 +1,16 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
 import { getInitials } from '../utils/formatters';
 
 export function AdminLayout({ title = 'Admin Console' }: { title?: string }) {
   const { user, logout } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const handleLogout = () => {
     logout();
+    showToast({ variant: 'info', message: 'You have been logged out.' });
     navigate('/login');
   };
 
@@ -35,9 +38,23 @@ export function AdminLayout({ title = 'Admin Console' }: { title?: string }) {
               </span>
             </div>
           </Link>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-light-primary-container text-light-on-primary font-label text-label-sm"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              logout
+            </span>
+            <span>Log Out</span>
+          </button>
         </div>
 
-        <nav className="p-gutter-md flex flex-row lg:flex-col gap-1 overflow-x-auto" aria-label="Admin Navigation">
+        <nav
+          className="p-gutter-md flex flex-row lg:flex-col gap-1 overflow-x-auto"
+          aria-label="Admin Navigation"
+        >
           <NavLink to="/admin" end className={sidebarLinkClass}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               dashboard
@@ -54,8 +71,17 @@ export function AdminLayout({ title = 'Admin Console' }: { title?: string }) {
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               add_circle
             </span>
-            <span>Create Event</span>
+            <span>Add Event</span>
           </NavLink>
+          <Link
+            to="/admin#bookings-overview"
+            className="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-primary-container hover:bg-light-primary-container font-label text-label-lg shrink-0 transition-colors duration-state-change"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              receipt_long
+            </span>
+            <span>Bookings Overview</span>
+          </Link>
         </nav>
 
         <div className="mt-auto p-gutter-md border-t border-light-primary-container hidden lg:flex flex-col gap-2">
@@ -86,13 +112,19 @@ export function AdminLayout({ title = 'Admin Console' }: { title?: string }) {
           <h1 className="font-headline text-headline-md text-light-on-surface truncate">{title}</h1>
           <div className="flex items-center gap-gutter-md">
             <Link
+              to="/events"
+              className="lg:hidden font-label text-label-md text-accent hover:underline"
+            >
+              Storefront
+            </Link>
+            <Link
               to="/admin/events/new"
               className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-secondary text-light-on-secondary font-label text-label-md hover:opacity-95 transition-opacity"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 add
               </span>
-              <span>New Event</span>
+              <span>Add Event</span>
             </Link>
             {user && (
               <div className="hidden sm:flex items-center gap-2">

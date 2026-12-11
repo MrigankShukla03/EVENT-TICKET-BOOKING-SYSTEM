@@ -3,14 +3,16 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { EventForm } from '../../components/admin/EventForm';
 import { Alert } from '../../components/ui/Alert';
 import { LoadingSpinner } from '../../components/ui/FeedbackStates';
+import { useToast } from '../../hooks/useToast';
 import { extractApiErrorMessage } from '../../services/apiClient';
 import { eventsApi, type EventMutationPayload } from '../../services/eventsApi';
 import type { EventItem } from '../../types/api';
-import { toDateTimeLocalValue } from '../../utils/formatters';
+import { splitIsoToDateAndTime } from '../../utils/formatters';
 
 export function EditEventPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   const [event, setEvent] = useState<EventItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,13 +53,17 @@ export function EditEventPage() {
     );
   }
 
+  const { date: eventDate, time: eventTime } = splitIsoToDateAndTime(event.dateTime);
+
   const handleUpdate = async (payload: EventMutationPayload) => {
     setServerError(null);
     try {
       const updated = await eventsApi.update(event.id, payload);
+      const message = `Event "${updated.eventCode}" updated successfully.`;
+      showToast({ variant: 'success', message });
       navigate('/admin/events', {
         replace: true,
-        state: { successMessage: `Event "${updated.eventCode}" updated successfully.` },
+        state: { successMessage: message },
       });
     } catch (err) {
       setServerError(extractApiErrorMessage(err, 'Failed to update event.'));
@@ -77,7 +83,8 @@ export function EditEventPage() {
           name: event.name,
           venue: event.venue,
           category: event.category,
-          dateTime: toDateTimeLocalValue(event.dateTime),
+          eventDate,
+          eventTime,
           ticketPrice: event.ticketPrice,
           seatsAvailable: event.seatsAvailable,
         }}

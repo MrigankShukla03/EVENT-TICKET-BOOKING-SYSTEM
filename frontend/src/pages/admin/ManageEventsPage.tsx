@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';
 import { Badge } from '../../components/ui/Badge';
-import { EmptyState, LoadingSpinner } from '../../components/ui/FeedbackStates';
+import { EmptyState } from '../../components/ui/FeedbackStates';
 import { Modal } from '../../components/ui/Modal';
+import { TableSkeleton } from '../../components/ui/Skeletons';
+import { useToast } from '../../hooks/useToast';
 import { extractApiErrorMessage } from '../../services/apiClient';
 import { eventsApi } from '../../services/eventsApi';
 import type { EventItem } from '../../types/api';
@@ -17,6 +19,7 @@ import {
 
 export function ManageEventsPage() {
   const location = useLocation();
+  const { showToast } = useToast();
   const flashSuccess = (location.state as { successMessage?: string } | null)?.successMessage ?? null;
 
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -69,10 +72,13 @@ export function ManageEventsPage() {
     try {
       const res = await eventsApi.remove(deleteTarget.id);
       setSuccessMessage(res.message);
+      showToast({ variant: 'success', message: res.message });
       setDeleteTarget(null);
       await loadEvents();
     } catch (err) {
-      setDeleteError(extractApiErrorMessage(err, 'Unable to delete event.'));
+      const msg = extractApiErrorMessage(err, 'Unable to delete event.');
+      setDeleteError(msg);
+      showToast({ variant: 'error', message: msg });
     } finally {
       setIsDeleting(false);
     }
@@ -81,14 +87,12 @@ export function ManageEventsPage() {
   return (
     <div className="flex flex-col gap-gutter-lg">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-        <div>
-          <p className="font-body text-body-md text-light-on-surface-variant">
-            Add, edit, allocate extra seats, or remove events. Events with confirmed bookings are
-            protected against accidental deletion.
-          </p>
-        </div>
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          View, edit, allocate extra seats, or remove events. Events with confirmed bookings are
+          protected against deletion (HTTP 409); cancelled booking history is always preserved.
+        </p>
 
-        <div className="w-full sm:w-72">
+        <div className="w-full sm:w-72 shrink-0">
           <label htmlFor="admin-event-filter" className="sr-only">
             Filter events
           </label>
@@ -107,7 +111,7 @@ export function ManageEventsPage() {
       {error && <Alert variant="error">{error}</Alert>}
 
       {isLoading ? (
-        <LoadingSpinner label="Loading event catalog..." />
+        <TableSkeleton rows={6} />
       ) : filteredEvents.length === 0 ? (
         <EmptyState
           icon="event"
@@ -118,7 +122,7 @@ export function ManageEventsPage() {
               to="/admin/events/new"
               className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md"
             >
-              Create Event
+              Add Event
             </Link>
           }
         />
@@ -128,12 +132,24 @@ export function ManageEventsPage() {
             <table className="w-full text-left border-collapse">
               <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                 <tr>
-                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Code</th>
-                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Event &amp; Venue</th>
-                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Category</th>
-                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Date &amp; Time</th>
-                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Price</th>
-                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Seats</th>
+                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                    Code
+                  </th>
+                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                    Event &amp; Venue
+                  </th>
+                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                    Category
+                  </th>
+                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                    Date &amp; Time
+                  </th>
+                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                    Price
+                  </th>
+                  <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                    Seats
+                  </th>
                   <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant text-right">
                     Actions
                   </th>
@@ -151,7 +167,9 @@ export function ManageEventsPage() {
                         <Badge variant="code">{event.eventCode}</Badge>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="font-title text-title-sm text-light-on-surface">{event.name}</p>
+                        <p className="font-title text-title-sm text-light-on-surface">
+                          {event.name}
+                        </p>
                         <p className="font-body text-body-sm text-light-on-surface-variant">
                           {event.venue}
                         </p>
@@ -160,15 +178,17 @@ export function ManageEventsPage() {
                         <Badge variant="category">{event.category}</Badge>
                       </td>
                       <td className="px-4 py-3 tabular-nums">
-                        <p className="text-light-on-surface">{formatEventDateTime(event.dateTime)}</p>
-                        {started && <Badge variant="neutral">Started</Badge>}
+                        <p className="text-light-on-surface">
+                          {formatEventDateTime(event.dateTime)}
+                        </p>
+                        {started && <Badge variant="neutral">Event Started</Badge>}
                       </td>
                       <td className="px-4 py-3 font-mono text-mono-sm tabular-nums">
                         {formatCurrency(event.ticketPrice)}
                       </td>
                       <td className="px-4 py-3 tabular-nums">
                         {soldOut ? (
-                          <Badge variant="error">0 (Sold Out)</Badge>
+                          <Badge variant="error">SOLD OUT (0)</Badge>
                         ) : low ? (
                           <Badge variant="warning">{event.seatsAvailable} left</Badge>
                         ) : (
@@ -176,7 +196,13 @@ export function ManageEventsPage() {
                         )}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex flex-wrap justify-end items-center gap-1.5">
+                          <Link
+                            to={`/events/${event.id}`}
+                            className="px-2.5 py-1.5 rounded border border-light-outline-variant text-accent font-label text-label-sm hover:bg-accent-container/40"
+                          >
+                            View
+                          </Link>
                           <Link
                             to={`/admin/events/${event.id}/add-seats`}
                             className="px-2.5 py-1.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm hover:opacity-90"
@@ -210,7 +236,7 @@ export function ManageEventsPage() {
         </div>
       )}
 
-      {/* Screen 14: Delete Event Confirmation Modal */}
+      {/* Delete Event Confirmation Modal */}
       <Modal
         open={Boolean(deleteTarget)}
         onClose={() => !isDeleting && setDeleteTarget(null)}
@@ -230,8 +256,8 @@ export function ManageEventsPage() {
                 </h2>
                 <p className="font-body text-body-md text-light-on-surface-variant mt-1">
                   This removes <strong className="text-light-on-surface">{deleteTarget.name}</strong>{' '}
-                  from active listings. Deletion is blocked if confirmed bookings exist; cancelled
-                  booking history is always preserved.
+                  from active listings. Deletion is blocked with HTTP 409 if confirmed bookings
+                  exist; cancelled booking history is always preserved.
                 </p>
               </div>
             </div>

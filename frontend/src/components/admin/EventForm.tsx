@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Alert } from '../ui/Alert';
+import { APP_LOCALE_CONFIG } from '../../config/locale';
 import type { EventMutationPayload } from '../../services/eventsApi';
-import { EVENT_CATEGORIES } from '../../utils/formatters';
+import { combineDateAndTimeToIso, EVENT_CATEGORIES } from '../../utils/formatters';
+import { Alert } from '../ui/Alert';
 
 const eventFormSchema = z.object({
   eventCode: z
@@ -14,7 +15,8 @@ const eventFormSchema = z.object({
   name: z.string().trim().min(2, 'Event name must be at least 2 characters').max(200),
   venue: z.string().trim().min(2, 'Venue must be at least 2 characters').max(200),
   category: z.string().trim().min(2, 'Category is required').max(60),
-  dateTime: z.string().min(1, 'Date and time is required'),
+  eventDate: z.string().min(1, 'Event date is required'),
+  eventTime: z.string().min(1, 'Event time is required'),
   ticketPrice: z
     .string()
     .trim()
@@ -55,7 +57,8 @@ export function EventForm({
       name: defaultValues?.name ?? '',
       venue: defaultValues?.venue ?? '',
       category: defaultValues?.category ?? 'Concert',
-      dateTime: defaultValues?.dateTime ?? '',
+      eventDate: defaultValues?.eventDate ?? '',
+      eventTime: defaultValues?.eventTime ?? '19:00',
       ticketPrice: defaultValues?.ticketPrice ?? '',
       seatsAvailable: defaultValues?.seatsAvailable ?? 50,
     },
@@ -67,7 +70,7 @@ export function EventForm({
       name: values.name.trim(),
       venue: values.venue.trim(),
       category: values.category.trim(),
-      dateTime: new Date(values.dateTime).toISOString(),
+      dateTime: combineDateAndTimeToIso(values.eventDate, values.eventTime),
       ticketPrice: values.ticketPrice.trim(),
       seatsAvailable: values.seatsAvailable,
     });
@@ -83,7 +86,10 @@ export function EventForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
         <div>
-          <label htmlFor="event-code" className="block font-label text-label-md text-light-on-surface mb-1.5">
+          <label
+            htmlFor="event-code"
+            className="block font-label text-label-md text-light-on-surface mb-1.5"
+          >
             Event Code
           </label>
           <input
@@ -94,12 +100,17 @@ export function EventForm({
             className="w-full rounded border-light-outline-variant font-mono text-mono-md uppercase focus:border-accent focus:ring-accent"
           />
           {errors.eventCode && (
-            <p className="mt-1 font-body text-body-sm text-light-error">{errors.eventCode.message}</p>
+            <p className="mt-1 font-body text-body-sm text-light-error">
+              {errors.eventCode.message}
+            </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="event-category" className="block font-label text-label-md text-light-on-surface mb-1.5">
+          <label
+            htmlFor="event-category"
+            className="block font-label text-label-md text-light-on-surface mb-1.5"
+          >
             Category
           </label>
           <select
@@ -114,12 +125,17 @@ export function EventForm({
             ))}
           </select>
           {errors.category && (
-            <p className="mt-1 font-body text-body-sm text-light-error">{errors.category.message}</p>
+            <p className="mt-1 font-body text-body-sm text-light-error">
+              {errors.category.message}
+            </p>
           )}
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="event-name" className="block font-label text-label-md text-light-on-surface mb-1.5">
+          <label
+            htmlFor="event-name"
+            className="block font-label text-label-md text-light-on-surface mb-1.5"
+          >
             Event Name
           </label>
           <input
@@ -135,13 +151,16 @@ export function EventForm({
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="event-venue" className="block font-label text-label-md text-light-on-surface mb-1.5">
+          <label
+            htmlFor="event-venue"
+            className="block font-label text-label-md text-light-on-surface mb-1.5"
+          >
             Venue
           </label>
           <input
             id="event-venue"
             type="text"
-            placeholder="The Fillmore Auditorium, San Francisco"
+            placeholder="Royal Opera House, Mumbai"
             {...register('venue')}
             className="w-full rounded border-light-outline-variant font-body text-body-md focus:border-accent focus:ring-accent"
           />
@@ -151,40 +170,73 @@ export function EventForm({
         </div>
 
         <div>
-          <label htmlFor="event-datetime" className="block font-label text-label-md text-light-on-surface mb-1.5">
-            Date &amp; Time
+          <label
+            htmlFor="event-date"
+            className="block font-label text-label-md text-light-on-surface mb-1.5"
+          >
+            Event Date
           </label>
           <input
-            id="event-datetime"
-            type="datetime-local"
-            {...register('dateTime')}
+            id="event-date"
+            type="date"
+            {...register('eventDate')}
             className="w-full rounded border-light-outline-variant font-body text-body-md focus:border-accent focus:ring-accent"
           />
-          {errors.dateTime && (
-            <p className="mt-1 font-body text-body-sm text-light-error">{errors.dateTime.message}</p>
+          {errors.eventDate && (
+            <p className="mt-1 font-body text-body-sm text-light-error">
+              {errors.eventDate.message}
+            </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="event-price" className="block font-label text-label-md text-light-on-surface mb-1.5">
-            Ticket Price ($)
+          <label
+            htmlFor="event-time"
+            className="block font-label text-label-md text-light-on-surface mb-1.5"
+          >
+            Event Time ({APP_LOCALE_CONFIG.timeZoneLabel})
+          </label>
+          <input
+            id="event-time"
+            type="time"
+            {...register('eventTime')}
+            className="w-full rounded border-light-outline-variant font-body text-body-md focus:border-accent focus:ring-accent"
+          />
+          {errors.eventTime && (
+            <p className="mt-1 font-body text-body-sm text-light-error">
+              {errors.eventTime.message}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="event-price"
+            className="block font-label text-label-md text-light-on-surface mb-1.5"
+          >
+            Ticket Price ({APP_LOCALE_CONFIG.currencySymbol})
           </label>
           <input
             id="event-price"
             type="text"
             inputMode="decimal"
-            placeholder="49.00"
+            placeholder="1499.00"
             {...register('ticketPrice')}
             className="w-full rounded border-light-outline-variant font-mono text-mono-md focus:border-accent focus:ring-accent"
           />
           {errors.ticketPrice && (
-            <p className="mt-1 font-body text-body-sm text-light-error">{errors.ticketPrice.message}</p>
+            <p className="mt-1 font-body text-body-sm text-light-error">
+              {errors.ticketPrice.message}
+            </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="event-seats" className="block font-label text-label-md text-light-on-surface mb-1.5">
-            Available Seats
+          <label
+            htmlFor="event-seats"
+            className="block font-label text-label-md text-light-on-surface mb-1.5"
+          >
+            Initial Available Seats
           </label>
           <input
             id="event-seats"

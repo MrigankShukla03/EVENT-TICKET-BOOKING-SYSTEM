@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState, LoadingSpinner } from '../../components/ui/FeedbackStates';
+import { APP_LOCALE_CONFIG } from '../../config/locale';
 import { adminApi } from '../../services/adminApi';
 import { extractApiErrorMessage } from '../../services/apiClient';
 import type { AdminDashboardData } from '../../types/api';
@@ -45,36 +46,56 @@ export function AdminDashboardPage() {
 
   return (
     <div className="flex flex-col gap-gutter-xl">
-      {/* KPI Summary Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg">
+      {/* KPI Summary Cards (100% live PostgreSQL aggregates) */}
+      <section
+        aria-label="Key Performance Metrics"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg"
+      >
         <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-card flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="font-title text-title-sm text-light-on-surface-variant">
-              Upcoming Events
+              Total Events
             </span>
             <span className="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">
-              upcoming
+              calendar_month
             </span>
           </div>
           <p className="font-headline text-headline-lg text-light-on-surface tabular-nums">
-            {data.stats.totalUpcomingEvents}
+            {data.stats.totalEvents}
           </p>
-          <p className="font-body text-body-sm text-light-on-surface-variant">
-            Active events open for discovery
+          <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+            {data.stats.totalUpcomingEvents} upcoming in catalog
           </p>
         </article>
 
         <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-card flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="font-title text-title-sm text-light-on-surface-variant">
-              Available Seats
+              Upcoming Events
+            </span>
+            <span className="material-symbols-outlined text-light-secondary text-[20px]" aria-hidden="true">
+              upcoming
+            </span>
+          </div>
+          <p className="font-headline text-headline-lg text-light-on-surface tabular-nums">
+            {data.stats.totalUpcomingEvents}
+          </p>
+          <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+            {data.stats.soldOutUpcomingEvents} sold out
+          </p>
+        </article>
+
+        <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-card flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="font-title text-title-sm text-light-on-surface-variant">
+              Total Available Seats
             </span>
             <span className="material-symbols-outlined text-accent text-[20px]" aria-hidden="true">
               event_seat
             </span>
           </div>
           <p className="font-headline text-headline-lg text-light-on-surface tabular-nums">
-            {data.stats.totalSeatsAvailable.toLocaleString()}
+            {data.stats.totalSeatsAvailable.toLocaleString(APP_LOCALE_CONFIG.locale)}
           </p>
           <p className="font-body text-body-sm text-light-on-surface-variant">
             Remaining across upcoming events
@@ -84,7 +105,7 @@ export function AdminDashboardPage() {
         <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-card flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="font-title text-title-sm text-light-on-surface-variant">
-              Confirmed Bookings
+              Bookings Overview
             </span>
             <span className="material-symbols-outlined text-success text-[20px]" aria-hidden="true">
               confirmation_number
@@ -94,33 +115,22 @@ export function AdminDashboardPage() {
             {data.stats.totalConfirmedBookings}
           </p>
           <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-            {data.stats.totalTicketsSold} total tickets sold
-          </p>
-        </article>
-
-        <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-card flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="font-title text-title-sm text-light-on-surface-variant">
-              Confirmed Revenue
-            </span>
-            <span className="material-symbols-outlined text-light-secondary text-[20px]" aria-hidden="true">
-              payments
-            </span>
-          </div>
-          <p className="font-headline text-headline-lg text-light-on-surface tabular-nums">
+            {data.stats.totalCancelledBookings} cancelled · {data.stats.totalTicketsSold} tickets ·{' '}
             {formatCurrency(data.stats.grossConfirmedRevenue)}
-          </p>
-          <p className="font-body text-body-sm text-light-on-surface-variant">
-            Exact locked booking totals
           </p>
         </article>
       </section>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
-        {/* Recent Bookings */}
-        <section className="xl:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-card">
+        {/* Recent Bookings / Bookings Overview */}
+        <section
+          id="bookings-overview"
+          className="xl:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-card"
+        >
           <div className="p-gutter-lg border-b border-light-outline-variant flex items-center justify-between">
-            <h2 className="font-title text-title-lg text-light-on-surface">Recent Bookings</h2>
+            <h2 className="font-title text-title-lg text-light-on-surface">
+              Bookings Overview (Recent Activity)
+            </h2>
             <span className="font-body text-body-sm text-light-on-surface-variant">
               Live database feed
             </span>
@@ -139,12 +149,24 @@ export function AdminDashboardPage() {
               <table className="w-full text-left border-collapse">
                 <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                   <tr>
-                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Ref</th>
-                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Customer</th>
-                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Event</th>
-                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Qty</th>
-                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Total</th>
-                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Status</th>
+                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                      Ref
+                    </th>
+                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                      Customer
+                    </th>
+                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                      Event
+                    </th>
+                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                      Qty
+                    </th>
+                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                      Total
+                    </th>
+                    <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                      Status
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant/60 font-body text-body-sm">
@@ -201,7 +223,7 @@ export function AdminDashboardPage() {
                       <Badge variant="code">{event.eventCode}</Badge>
                       <Badge variant={event.seatsAvailable === 0 ? 'error' : 'warning'}>
                         {event.seatsAvailable === 0
-                          ? 'Sold Out'
+                          ? 'SOLD OUT'
                           : `${event.seatsAvailable} left`}
                       </Badge>
                     </div>

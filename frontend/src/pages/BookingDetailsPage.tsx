@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router-dom';
 import { Alert } from '../components/ui/Alert';
 import { Badge } from '../components/ui/Badge';
 import { LoadingSpinner } from '../components/ui/FeedbackStates';
+import { Modal } from '../components/ui/Modal';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
 import { extractApiErrorMessage } from '../services/apiClient';
 import { bookingsApi } from '../services/bookingsApi';
 import type { BookingItem } from '../types/api';
@@ -17,11 +19,13 @@ import {
 export function BookingDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { showToast } = useToast();
 
   const [booking, setBooking] = useState<BookingItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
@@ -62,14 +66,22 @@ export function BookingDetailsPage() {
   const eventStarted = isEventStarted(booking.event.dateTime);
   const canCancel = isOwner && booking.status === 'CONFIRMED' && !eventStarted;
 
-  const handleCancel = async () => {
+  const handleConfirmCancel = async () => {
     setActionError(null);
     setIsCancelling(true);
     try {
       const updated = await bookingsApi.cancelBooking(booking.id);
       setBooking(updated);
+      setShowCancelModal(false);
+      showToast({
+        variant: 'success',
+        message: `Booking ${formatBookingReference(booking.id)} cancelled and ${booking.tickets} seat(s) restored.`,
+      });
     } catch (err) {
-      setActionError(extractApiErrorMessage(err, 'Unable to cancel this booking.'));
+      const msg = extractApiErrorMessage(err, 'Unable to cancel this booking.');
+      setActionError(msg);
+      showToast({ variant: 'error', message: msg });
+      setShowCancelModal(false);
     } finally {
       setIsCancelling(false);
     }
@@ -115,7 +127,9 @@ export function BookingDetailsPage() {
               <p className="font-title text-title-sm text-light-on-surface">{booking.event.category}</p>
             </div>
             <div>
-              <p className="font-label text-label-sm text-light-on-surface-variant">Event Date &amp; Time</p>
+              <p className="font-label text-label-sm text-light-on-surface-variant">
+                Event Date &amp; Time
+              </p>
               <p className="font-title text-title-sm text-light-on-surface tabular-nums">
                 {formatEventDateTime(booking.event.dateTime)}
               </p>
@@ -163,6 +177,12 @@ export function BookingDetailsPage() {
             </Alert>
           )}
 
+          {booking.status === 'CANCELLED' && (
+            <Alert variant="info">
+              This booking has already been cancelled and its seats were returned to inventory.
+            </Alert>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             {!booking.event.isDeleted ? (
               <Link
@@ -180,16 +200,49 @@ export function BookingDetailsPage() {
             {canCancel && (
               <button
                 type="button"
-                disabled={isCancelling}
-                onClick={handleCancel}
-                className="px-4 py-2 rounded bg-light-error text-light-on-error font-label text-label-md hover:opacity-95 disabled:opacity-60"
+                onClick={() => setShowCancelModal(true)}
+                className="px-4 py-2 rounded bg-light-error text-light-on-error font-label text-label-md hover:opacity-95"
               >
-                {isCancelling ? 'Cancelling...' : 'Cancel Booking'}
+                Cancel Booking
               </button>
             )}
           </div>
         </div>
       </div>
+
+      <Modal
+        open={showCancelModal}
+        onClose={() => !isCancelling && setShowCancelModal(false)}
+        title="Confirm Booking Cancellation"
+      >
+        <div className="flex flex-col gap-gutter-md">
+          <h2 className="font-headline text-headline-sm text-light-on-surface">
+            Cancel booking {formatBookingReference(booking.id)}?
+          </h2>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            Your {booking.tickets} ticket(s) for <strong>{booking.event.name}</strong> will be
+            cancelled and returned to available seats. This action cannot be undone.
+          </p>
+          <div className="flex items-center justify-end gap-gutter-sm pt-2">
+            <button
+              type="button"
+              disabled={isCancelling}
+              onClick={() => setShowCancelModal(false)}
+              className="px-4 py-2 rounded border border-light-outline-variant text-light-on-surface font-label text-label-md"
+            >
+              Keep Booking
+            </button>
+            <button
+              type="button"
+              disabled={isCancelling}
+              onClick={handleConfirmCancel}
+              className="px-4 py-2 rounded bg-light-error text-light-on-error font-label text-label-md disabled:opacity-60"
+            >
+              {isCancelling ? 'Cancelling...' : 'Confirm Cancellation'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

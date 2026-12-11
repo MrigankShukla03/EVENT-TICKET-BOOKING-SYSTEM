@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminRoute, ProtectedRoute } from './components/routing/RouteGuards';
 import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import { AdminLayout } from './layouts/AdminLayout';
 import { CustomerLayout } from './layouts/CustomerLayout';
 import { BookingConfirmationPage } from './pages/BookingConfirmationPage';
@@ -19,8 +20,9 @@ import { ManageEventsPage } from './pages/admin/ManageEventsPage';
 
 export function App() {
   return (
-    <AuthProvider>
-      <Routes>
+    <ToastProvider>
+      <AuthProvider>
+        <Routes>
         {/* Customer & Public Routes */}
         <Route element={<CustomerLayout />}>
           <Route path="/" element={<LandingPage />} />
@@ -56,7 +58,8 @@ export function App() {
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </AuthProvider>
+        </Routes>
+      </AuthProvider>
+    </ToastProvider>
   );
 }

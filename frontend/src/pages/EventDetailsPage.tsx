@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { EventArtwork } from '../components/events/EventArtwork';
 import { Alert } from '../components/ui/Alert';
 import { Badge } from '../components/ui/Badge';
 import { LoadingSpinner } from '../components/ui/FeedbackStates';
+import { useToast } from '../hooks/useToast';
 import { extractApiErrorMessage } from '../services/apiClient';
 import { bookingsApi } from '../services/bookingsApi';
 import { eventsApi } from '../services/eventsApi';
@@ -10,8 +12,9 @@ import type { EventItem } from '../types/api';
 import {
   calculateSubtotal,
   formatCurrency,
+  formatEventDate,
   formatEventDateTime,
-  getCategoryAccent,
+  formatEventTime,
   isEventLowCapacity,
   isEventSoldOut,
   isEventStarted,
@@ -20,11 +23,13 @@ import {
 export function EventDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   const [event, setEvent] = useState<EventItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tickets, setTickets] = useState(1);
+  const [qtyHint, setQtyHint] = useState<string | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
 
@@ -39,6 +44,7 @@ export function EventDetailsPage() {
         if (active) {
           setEvent(data);
           setTickets(1);
+          setQtyHint(null);
         }
       } catch (err) {
         if (active) {
@@ -75,7 +81,23 @@ export function EventDetailsPage() {
   const bookingDisabled = started || soldOut || isBooking;
   const maxSelectable = Math.max(1, event.seatsAvailable);
   const subtotal = calculateSubtotal(event.ticketPrice, tickets);
-  const accent = getCategoryAccent(event.category);
+
+  const handleQuantityChange = (raw: string) => {
+    const parsed = parseInt(raw, 10);
+    if (Number.isNaN(parsed)) return;
+    if (parsed < 1) {
+      setTickets(1);
+      setQtyHint('Minimum ticket quantity is 1.');
+      return;
+    }
+    if (parsed > event.seatsAvailable) {
+      setTickets(maxSelectable);
+      setQtyHint(`Only ${event.seatsAvailable} seat(s) are currently available.`);
+      return;
+    }
+    setQtyHint(null);
+    setTickets(parsed);
+  };
 
   const handleBook = async () => {
     if (bookingDisabled) return;
@@ -83,10 +105,15 @@ export function EventDetailsPage() {
     setIsBooking(true);
     try {
       const booking = await bookingsApi.bookEvent(event.id, tickets);
+      showToast({
+        variant: 'success',
+        message: `Booked ${booking.tickets} ticket(s) for ${event.name}!`,
+      });
       navigate(`/bookings/${booking.id}/confirmation`, { state: { booking } });
     } catch (err) {
-      setBookingError(extractApiErrorMessage(err, 'Unable to complete booking.'));
-      // Refresh live seats in case another user booked concurrently
+      const msg = extractApiErrorMessage(err, 'Unable to complete booking.');
+      setBookingError(msg);
+      showToast({ variant: 'error', message: msg });
       try {
         const refreshed = await eventsApi.getById(event.id);
         setEvent(refreshed);
@@ -94,7 +121,7 @@ export function EventDetailsPage() {
           setTickets(refreshed.seatsAvailable);
         }
       } catch {
-        // Ignore refresh error; primary booking error is displayed
+        // Primary booking error is already displayed
       }
     } finally {
       setIsBooking(false);
@@ -114,37 +141,30 @@ export function EventDetailsPage() {
       </Link>
 
       {/* Banner */}
-      <div
-        className={`relative h-52 sm:h-64 rounded-lg overflow-hidden bg-gradient-to-br ${accent.gradient} p-gutter-xl flex flex-col justify-between text-white`}
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="px-3 py-1 rounded-full bg-white/95 text-light-primary font-label text-label-md">
-            {event.category}
-          </span>
-          <span className="px-3 py-1 rounded-full bg-black/35 text-white font-mono text-mono-md">
-            {event.eventCode}
-          </span>
-          {started ? (
-            <Badge variant="neutral">Already Started</Badge>
-          ) : soldOut ? (
-            <Badge variant="error">Sold Out</Badge>
-          ) : lowSeats ? (
-            <Badge variant="warning">Low Availability</Badge>
-          ) : (
-            <Badge variant="success">Available</Badge>
-          )}
-        </div>
+      <div className="relative h-56 sm:h-72 rounded-lg overflow-hidden">
+        <EventArtwork category={event.category} title={event.name} />
+        <div className="absolute inset-0 p-gutter-xl flex flex-col justify-between text-white">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-3 py-1 rounded-full bg-white/95 text-light-primary font-label text-label-md">
+              {event.category}
+            </span>
+            <span className="px-3 py-1 rounded-full bg-black/40 text-white font-mono text-mono-md">
+              {event.eventCode}
+            </span>
+            {started ? (
+              <Badge variant="neutral">Event Started</Badge>
+            ) : soldOut ? (
+              <Badge variant="error">SOLD OUT</Badge>
+            ) : lowSeats ? (
+              <Badge variant="warning">Limited Availability</Badge>
+            ) : (
+              <Badge variant="success">Available</Badge>
+            )}
+          </div>
 
-        <div className="flex items-end justify-between gap-4">
-          <h1 className="font-headline text-display-lg-mobile sm:text-headline-lg text-white text-balance">
+          <h1 className="font-headline text-display-lg-mobile sm:text-headline-lg text-white text-balance max-w-3xl">
             {event.name}
           </h1>
-          <span
-            className="hidden sm:inline-block material-symbols-outlined text-white/25 text-[72px]"
-            aria-hidden="true"
-          >
-            {accent.icon}
-          </span>
         </div>
       </div>
 
@@ -157,9 +177,21 @@ export function EventDetailsPage() {
                 calendar_today
               </span>
               <div>
-                <p className="font-label text-label-md text-light-on-surface-variant">Date &amp; Time</p>
+                <p className="font-label text-label-md text-light-on-surface-variant">Event Date</p>
                 <p className="font-title text-title-sm text-light-on-surface tabular-nums">
-                  {formatEventDateTime(event.dateTime)}
+                  {formatEventDate(event.dateTime)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <span className="material-symbols-outlined text-light-secondary text-[22px]" aria-hidden="true">
+                schedule
+              </span>
+              <div>
+                <p className="font-label text-label-md text-light-on-surface-variant">Start Time</p>
+                <p className="font-title text-title-sm text-light-on-surface tabular-nums">
+                  {formatEventTime(event.dateTime)}
                 </p>
               </div>
             </div>
@@ -186,7 +218,7 @@ export function EventDetailsPage() {
               </div>
             </div>
 
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 sm:col-span-2 pt-2 border-t border-light-outline-variant/60">
               <span className="material-symbols-outlined text-light-secondary text-[22px]" aria-hidden="true">
                 payments
               </span>
@@ -205,7 +237,7 @@ export function EventDetailsPage() {
             </h2>
             <ul className="list-disc pl-5 font-body text-body-md text-light-on-surface-variant flex flex-col gap-1">
               <li>Ticket price is locked at checkout and recorded permanently on your booking.</li>
-              <li>Seats are reserved atomically — you will never be overbooked.</li>
+              <li>Seats are reserved atomically — concurrent requests will never oversell inventory.</li>
               <li>
                 Bookings can be cancelled anytime before{' '}
                 <span className="font-label text-light-on-surface">
@@ -240,56 +272,63 @@ export function EventDetailsPage() {
 
           {bookingError && <Alert variant="error">{bookingError}</Alert>}
 
-          <div className="flex items-center justify-between gap-gutter-md">
-            <div>
-              <label htmlFor="ticket-qty-input" className="font-label text-label-lg text-light-on-surface block">
-                Number of Tickets
-              </label>
-              <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                {soldOut ? '0 available' : `Up to ${event.seatsAvailable} available`}
-              </p>
-            </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-gutter-md">
+              <div>
+                <label
+                  htmlFor="ticket-qty-input"
+                  className="font-label text-label-lg text-light-on-surface block"
+                >
+                  Number of Tickets
+                </label>
+                <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                  {soldOut ? '0 available' : `Up to ${event.seatsAvailable} available`}
+                </p>
+              </div>
 
-            <div className="inline-flex items-center border border-light-outline-variant rounded">
-              <button
-                type="button"
-                aria-label="Decrease ticket quantity"
-                disabled={bookingDisabled || tickets <= 1}
-                onClick={() => setTickets((q) => Math.max(1, q - 1))}
-                className="w-10 h-10 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-40"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  remove
-                </span>
-              </button>
-              <input
-                id="ticket-qty-input"
-                type="number"
-                min={1}
-                max={maxSelectable}
-                step={1}
-                disabled={bookingDisabled}
-                value={tickets}
-                onChange={(e) => {
-                  const parsed = parseInt(e.target.value, 10);
-                  if (!Number.isNaN(parsed)) {
-                    setTickets(Math.min(maxSelectable, Math.max(1, parsed)));
-                  }
-                }}
-                className="w-14 text-center border-0 focus:ring-0 font-title text-title-md text-light-on-surface tabular-nums bg-transparent"
-              />
-              <button
-                type="button"
-                aria-label="Increase ticket quantity"
-                disabled={bookingDisabled || tickets >= maxSelectable}
-                onClick={() => setTickets((q) => Math.min(maxSelectable, q + 1))}
-                className="w-10 h-10 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-40"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  add
-                </span>
-              </button>
+              <div className="inline-flex items-center border border-light-outline-variant rounded">
+                <button
+                  type="button"
+                  aria-label="Decrease ticket quantity"
+                  disabled={bookingDisabled || tickets <= 1}
+                  onClick={() => {
+                    setQtyHint(null);
+                    setTickets((q) => Math.max(1, q - 1));
+                  }}
+                  className="w-10 h-10 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-40"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    remove
+                  </span>
+                </button>
+                <input
+                  id="ticket-qty-input"
+                  type="number"
+                  min={1}
+                  max={maxSelectable}
+                  step={1}
+                  disabled={bookingDisabled}
+                  value={tickets}
+                  onChange={(e) => handleQuantityChange(e.target.value)}
+                  className="w-14 text-center border-0 focus:ring-0 font-title text-title-md text-light-on-surface tabular-nums bg-transparent"
+                />
+                <button
+                  type="button"
+                  aria-label="Increase ticket quantity"
+                  disabled={bookingDisabled || tickets >= maxSelectable}
+                  onClick={() => {
+                    setQtyHint(null);
+                    setTickets((q) => Math.min(maxSelectable, q + 1));
+                  }}
+                  className="w-10 h-10 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-40"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    add
+                  </span>
+                </button>
+              </div>
             </div>
+            {qtyHint && <p className="font-body text-body-sm text-warning">{qtyHint}</p>}
           </div>
 
           <div className="rounded bg-light-surface-container-low p-gutter-md flex flex-col gap-2">

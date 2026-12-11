@@ -3,14 +3,18 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';
 import { Badge } from '../../components/ui/Badge';
 import { LoadingSpinner } from '../../components/ui/FeedbackStates';
+import { useToast } from '../../hooks/useToast';
 import { extractApiErrorMessage } from '../../services/apiClient';
 import { eventsApi } from '../../services/eventsApi';
 import type { EventItem } from '../../types/api';
 import { formatEventDateTime } from '../../utils/formatters';
 
+const PRESET_SEAT_ADDITIONS = [10, 25, 50, 100] as const;
+
 export function AddSeatsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   const [event, setEvent] = useState<EventItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -68,11 +72,11 @@ export function AddSeatsPage() {
     setIsSubmitting(true);
     try {
       const updated = await eventsApi.addSeats(event.id, parsedSeats);
+      const message = `Added ${parsedSeats} seat(s) to ${updated.eventCode}. New available inventory: ${updated.seatsAvailable}.`;
+      showToast({ variant: 'success', message });
       navigate('/admin/events', {
         replace: true,
-        state: {
-          successMessage: `Added ${parsedSeats} seat(s) to ${updated.eventCode}. New available inventory: ${updated.seatsAvailable}.`,
-        },
+        state: { successMessage: message },
       });
     } catch (err) {
       setSubmitError(extractApiErrorMessage(err, 'Unable to add seats.'));
@@ -129,8 +133,11 @@ export function AddSeatsPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md" noValidate>
           <div>
-            <label htmlFor="seats-to-add" className="block font-label text-label-md text-light-on-surface mb-1.5">
-              Additional Seats to Add
+            <label
+              htmlFor="seats-to-add"
+              className="block font-label text-label-md text-light-on-surface mb-1.5"
+            >
+              Number of Seats to Add
             </label>
             <input
               id="seats-to-add"
@@ -141,6 +148,21 @@ export function AddSeatsPage() {
               onChange={(e) => setSeatsToAdd(e.target.value)}
               className="w-full rounded border-light-outline-variant font-mono text-mono-md focus:border-accent focus:ring-accent"
             />
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <span className="font-label text-label-sm text-light-on-surface-variant">
+                Quick add:
+              </span>
+              {PRESET_SEAT_ADDITIONS.map((amount) => (
+                <button
+                  key={amount}
+                  type="button"
+                  onClick={() => setSeatsToAdd(String(amount))}
+                  className="px-2.5 py-1 rounded-full bg-light-surface-container text-light-on-surface font-mono text-mono-sm hover:bg-light-secondary-container hover:text-light-on-secondary-container transition-colors"
+                >
+                  +{amount}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-gutter-sm pt-2">

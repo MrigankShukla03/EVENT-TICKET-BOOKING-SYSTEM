@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { EventArtwork } from '../components/events/EventArtwork';
 import { Alert } from '../components/ui/Alert';
 import { Badge } from '../components/ui/Badge';
-import { EmptyState, LoadingSpinner } from '../components/ui/FeedbackStates';
+import { EmptyState } from '../components/ui/FeedbackStates';
 import { Modal } from '../components/ui/Modal';
+import { BookingCardSkeletonList } from '../components/ui/Skeletons';
+import { useToast } from '../hooks/useToast';
 import { extractApiErrorMessage } from '../services/apiClient';
 import { bookingsApi } from '../services/bookingsApi';
 import type { BookingItem, BookingStatus } from '../types/api';
@@ -17,6 +20,7 @@ import {
 type StatusTab = 'ALL' | BookingStatus;
 
 export function MyBookingsPage() {
+  const { showToast } = useToast();
   const [statusTab, setStatusTab] = useState<StatusTab>('ALL');
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,13 +55,15 @@ export function MyBookingsPage() {
     setSuccessMessage(null);
     try {
       await bookingsApi.cancelBooking(cancelTarget.id);
-      setSuccessMessage(
-        `Booking ${formatBookingReference(cancelTarget.id)} cancelled and ${cancelTarget.tickets} seat(s) restored.`,
-      );
+      const msg = `Booking ${formatBookingReference(cancelTarget.id)} cancelled and ${cancelTarget.tickets} seat(s) restored.`;
+      setSuccessMessage(msg);
+      showToast({ variant: 'success', message: msg });
       setCancelTarget(null);
       await loadBookings();
     } catch (err) {
-      setError(extractApiErrorMessage(err, 'Unable to cancel booking.'));
+      const msg = extractApiErrorMessage(err, 'Unable to cancel booking.');
+      setError(msg);
+      showToast({ variant: 'error', message: msg });
       setCancelTarget(null);
     } finally {
       setIsCancelling(false);
@@ -74,11 +80,17 @@ export function MyBookingsPage() {
           </p>
         </div>
 
-        <div className="inline-flex items-center p-1 rounded bg-light-surface-container-low border border-light-outline-variant">
+        <div
+          role="tablist"
+          aria-label="Filter bookings by status"
+          className="inline-flex items-center p-1 rounded bg-light-surface-container-low border border-light-outline-variant"
+        >
           {(['ALL', 'CONFIRMED', 'CANCELLED'] as StatusTab[]).map((tab) => (
             <button
               key={tab}
               type="button"
+              role="tab"
+              aria-selected={statusTab === tab}
               onClick={() => setStatusTab(tab)}
               className={`px-3.5 py-1.5 rounded font-label text-label-md transition-colors ${
                 statusTab === tab
@@ -96,7 +108,7 @@ export function MyBookingsPage() {
       {error && <Alert variant="error">{error}</Alert>}
 
       {isLoading ? (
-        <LoadingSpinner label="Loading your bookings..." />
+        <BookingCardSkeletonList count={3} />
       ) : bookings.length === 0 ? (
         <EmptyState
           icon="confirmation_number"
@@ -119,6 +131,7 @@ export function MyBookingsPage() {
         <div className="flex flex-col gap-gutter-md">
           {bookings.map((booking) => {
             const eventStarted = isEventStarted(booking.event.dateTime);
+            const isCancelled = booking.status === 'CANCELLED';
             const canCancel = booking.status === 'CONFIRMED' && !eventStarted;
 
             return (
@@ -126,42 +139,61 @@ export function MyBookingsPage() {
                 key={booking.id}
                 className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md"
               >
-                <div className="flex flex-col gap-2 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={booking.status === 'CONFIRMED' ? 'success' : 'error'}>
-                      {booking.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}
-                    </Badge>
-                    <Badge variant="code">{formatBookingReference(booking.id)}</Badge>
-                    <Badge variant="code">{booking.event.eventCode}</Badge>
-                    {booking.event.isDeleted && (
-                      <Badge variant="neutral">Archived Event</Badge>
-                    )}
+                <div className="flex flex-col sm:flex-row gap-gutter-md min-w-0 flex-1">
+                  <div className="w-full sm:w-28 h-28 rounded overflow-hidden shrink-0">
+                    <EventArtwork category={booking.event.category} title={booking.event.name} />
                   </div>
 
-                  <h2 className="font-title text-title-lg text-light-on-surface">
-                    {booking.event.name}
-                  </h2>
+                  <div className="flex flex-col gap-2 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant={booking.status === 'CONFIRMED' ? 'success' : 'error'}>
+                        {booking.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}
+                      </Badge>
+                      <Badge variant="code">{formatBookingReference(booking.id)}</Badge>
+                      <Badge variant="code">{booking.event.eventCode}</Badge>
+                      {booking.event.isDeleted && (
+                        <Badge variant="neutral">Archived Event</Badge>
+                      )}
+                    </div>
 
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-body text-body-sm text-light-on-surface-variant">
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <span className="material-symbols-outlined text-[16px] text-light-secondary" aria-hidden="true">
-                        calendar_today
+                    <h2 className="font-title text-title-lg text-light-on-surface">
+                      {booking.event.name}
+                    </h2>
+
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-body text-body-sm text-light-on-surface-variant">
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <span
+                          className="material-symbols-outlined text-[16px] text-light-secondary"
+                          aria-hidden="true"
+                        >
+                          calendar_today
+                        </span>
+                        {formatEventDateTime(booking.event.dateTime)}
                       </span>
-                      {formatEventDateTime(booking.event.dateTime)}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[16px] text-light-secondary" aria-hidden="true">
-                        location_on
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="material-symbols-outlined text-[16px] text-light-secondary"
+                          aria-hidden="true"
+                        >
+                          location_on
+                        </span>
+                        {booking.event.venue}
                       </span>
-                      {booking.event.venue}
-                    </span>
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <span className="material-symbols-outlined text-[16px] text-light-secondary" aria-hidden="true">
-                        confirmation_number
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <span
+                          className="material-symbols-outlined text-[16px] text-light-secondary"
+                          aria-hidden="true"
+                        >
+                          confirmation_number
+                        </span>
+                        {booking.tickets} ticket{booking.tickets === 1 ? '' : 's'} @{' '}
+                        {formatCurrency(booking.ticketPriceAtBooking)}
                       </span>
-                      {booking.tickets} ticket{booking.tickets === 1 ? '' : 's'} @{' '}
-                      {formatCurrency(booking.ticketPriceAtBooking)}
-                    </span>
+                    </div>
+
+                    <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                      Booked on: {formatEventDateTime(booking.bookingDateTime)}
+                    </p>
                   </div>
                 </div>
 
@@ -178,7 +210,7 @@ export function MyBookingsPage() {
                       to={`/bookings/${booking.id}`}
                       className="px-3.5 py-2 rounded border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low"
                     >
-                      Details
+                      View Details
                     </Link>
 
                     {canCancel ? (
@@ -189,7 +221,11 @@ export function MyBookingsPage() {
                       >
                         Cancel
                       </button>
-                    ) : booking.status === 'CONFIRMED' && eventStarted ? (
+                    ) : isCancelled ? (
+                      <span className="px-3 py-2 rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">
+                        Already Cancelled
+                      </span>
+                    ) : eventStarted ? (
                       <span className="px-3 py-2 rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">
                         Cancellation Closed
                       </span>

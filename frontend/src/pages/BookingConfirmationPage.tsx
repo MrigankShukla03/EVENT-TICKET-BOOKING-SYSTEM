@@ -127,7 +127,7 @@ export function BookingConfirmationPage() {
             to="/bookings"
             className="w-full sm:w-auto text-center px-5 py-2.5 rounded border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low"
           >
-            Go to My Bookings
+            View My Bookings
           </Link>
           <Link
             to="/events"
