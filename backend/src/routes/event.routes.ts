@@ -1,9 +1,11 @@
 import { Role } from '@prisma/client';
 import { Router } from 'express';
+import { bookingController } from '../controllers/booking.controller';
 import { eventController } from '../controllers/event.controller';
 import { authenticate } from '../middleware/authenticate';
 import { authorize } from '../middleware/authorize';
 import { validateBody } from '../middleware/validate';
+import { createBookingSchema } from '../validators/booking.validator';
 import {
   addSeatsSchema,
   createEventSchema,
@@ -19,6 +21,11 @@ router.use(authenticate);
 router.get('/search', (req, res, next) => eventController.search(req, res, next));
 router.get('/', (req, res, next) => eventController.list(req, res, next));
 router.get('/:id', (req, res, next) => eventController.getById(req, res, next));
+
+// Authenticated customer ticket booking
+router.post('/:id/book', validateBody(createBookingSchema), (req, res, next) =>
+  bookingController.bookEvent(req, res, next),
+);
 
 // Admin-only event management endpoints
 router.post('/', authorize(Role.ADMIN), validateBody(createEventSchema), (req, res, next) =>
