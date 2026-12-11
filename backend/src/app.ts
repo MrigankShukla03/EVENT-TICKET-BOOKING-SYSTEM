@@ -6,6 +6,7 @@ import { env } from './config/env';
 import { prisma } from './config/prisma';
 import { errorHandler } from './middleware/errorHandler';
 import { NotFoundError } from './errors/AppError';
+import { authRouter } from './routes/auth.routes';
 
 export function createApp() {
   const app = express();
@@ -36,6 +37,8 @@ export function createApp() {
       next(error);
     }
   });
+
+  app.use('/api/auth', authRouter);
 
   app.use((_req, _res, next) => {
     next(new NotFoundError('API endpoint not found', 'ROUTE_NOT_FOUND'));
