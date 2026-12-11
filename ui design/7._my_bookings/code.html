@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bookings — StagePass</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#2563EB',
+        'on-accent': '#FFFFFF',
+        'accent-container': '#DBEAFE',
+        'on-accent-container': '#1E3A8A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0E054A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#241F5E',
+        'light-on-primary-container': '#E3DFFF',
+        'light-secondary': '#712AE2',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F3EEFF',
+        'light-on-secondary-container': '#3F008E',
+        'light-tertiary': '#003EA8',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#DBE1FF',
+        'light-on-tertiary-container': '#00174B',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FCF8FE',
+        'light-on-background': '#1C1B1F',
+        'light-surface': '#FCF8FE',
+        'light-surface-dim': '#DCD9DF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F2F8',
+        'light-surface-container': '#F1ECF3',
+        'light-surface-container-high': '#EBE7ED',
+        'light-surface-container-highest': '#E5E1E7',
+        'light-on-surface': '#1C1B1F',
+        'light-surface-variant': '#E5E1ED',
+        'light-on-surface-variant': '#474650',
+        'light-outline': '#787681',
+        'light-outline-variant': '#C8C5D1',
+        'light-inverse-surface': '#313035',
+        'light-inverse-on-surface': '#F3EFF6',
+        'light-inverse-primary': '#C5C0FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#C5C0FF',
+        'dark-on-primary': '#2C2866',
+        'dark-primary-container': '#241F5E',
+        'dark-on-primary-container': '#E3DFFF',
+        'dark-secondary': '#D2BBFF',
+        'dark-on-secondary': '#3F008E',
+        'dark-secondary-container': '#6001D1',
+        'dark-on-secondary-container': '#F3EEFF',
+        'dark-tertiary': '#B4C5FF',
+        'dark-on-tertiary': '#002A78',
+        'dark-tertiary-container': '#002367',
+        'dark-on-tertiary-container': '#DBE1FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131317',
+        'dark-on-background': '#E5E1E7',
+        'dark-surface': '#131317',
+        'dark-surface-dim': '#131317',
+        'dark-surface-bright': '#3A383D',
+        'dark-surface-container-lowest': '#0E0E12',
+        'dark-surface-container-low': '#1C1B1F',
+        'dark-surface-container': '#201F24',
+        'dark-surface-container-high': '#2A292E',
+        'dark-surface-container-highest': '#353439',
+        'dark-on-surface': '#E5E1E7',
+        'dark-surface-variant': '#474650',
+        'dark-on-surface-variant': '#C8C5D1',
+        'dark-outline': '#928F9B',
+        'dark-outline-variant': '#474650',
+        'dark-inverse-surface': '#E5E1E7',
+        'dark-inverse-on-surface': '#313035',
+        'dark-inverse-primary': '#5B5798',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+        <a href="../landing-discovery/LandingEventDiscovery.html" class="flex items-center gap-2.5 shrink-0">
+          <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">confirmation_number</span>
+          </div>
+          <span class="font-headline text-headline-sm text-light-primary" data-design-text-token="headline-sm">StagePass</span>
+        </a>
+        <nav class="flex items-center gap-gutter-md sm:gap-gutter-lg" aria-label="Customer Navigation">
+          <a href="../events-dashboard/EventsDashboard.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface py-5">Events</a>
+          <a href="MyBookings.html" aria-current="page" class="font-label text-label-lg text-light-primary border-b-2 border-light-primary py-5">My Bookings</a>
+          <a href="../admin-dashboard/AdminDashboard.html" class="hidden sm:inline-block font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface py-5">Admin</a>
+        </nav>
+        <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant">
+          <span class="w-7 h-7 rounded-full bg-light-secondary text-light-on-secondary flex items-center justify-center font-label text-label-sm">PN</span>
+          <span class="hidden sm:inline font-label text-label-md text-light-on-surface">Priya Nair</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-gutter-md sm:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">My Bookings</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Track your reservations, view ticket details, or cancel eligible upcoming bookings.</p>
+        </div>
+        <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums">3 total bookings</span>
+      </div>
+
+      <div class="flex flex-col gap-gutter-md">
+        <!-- Booking 1: Confirmed & Eligible for Cancellation -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-mono-sm text-light-primary bg-light-surface-container px-2.5 py-0.5 rounded">BK-88419</span>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                <span class="font-label text-label-md">Confirmed</span>
+              </span>
+              <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Booked Oct 12, 2026</span>
+            </div>
+            <h2 class="font-title text-title-lg text-light-on-surface">Midnight Synthwave Live</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Oct 24, 2026 · 7:30 PM · The Fillmore Auditorium</p>
+            <p class="font-body text-body-md text-light-on-surface tabular-nums">2 Tickets · <strong class="font-title text-title-sm">$130.00</strong></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <a href="../booking-details/BookingDetails.html" class="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-lg hover:bg-light-surface-container-low">View Details</a>
+            <button type="button" onclick="openCancelDialog(&#39;BK-88419&#39;, &#39;Midnight Synthwave Live&#39;)" class="px-gutter-md py-2 rounded border border-light-error text-light-error hover:bg-light-error-container font-label text-label-lg transition-colors duration-state-change">Cancel Booking</button>
+          </div>
+        </article>
+
+        <!-- Booking 2: Confirmed, Cancellation NOT Permitted (within 24h window) -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-mono-sm text-light-primary bg-light-surface-container px-2.5 py-0.5 rounded">BK-87904</span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                <span class="font-label text-label-md">Confirmed</span>
+              </span>
+              <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Booked Oct 02, 2026</span>
+            </div>
+            <h2 class="font-title text-title-lg text-light-on-surface">Cloud &amp; AI Craftsmanship Summit</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Tomorrow · 9:00 AM · Moscone West Hall B</p>
+            <p class="font-body text-body-md text-light-on-surface tabular-nums">1 Ticket · <strong class="font-title text-title-sm">$149.00</strong></p>
+            <p class="font-body text-body-sm text-warning flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">info</span>
+              <span>Cancellation not allowed within 24 hours of event start.</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <a href="../booking-details/BookingDetails.html" class="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-lg hover:bg-light-surface-container-low">View Details</a>
+          </div>
+        </article>
+
+        <!-- Booking 3: Cancelled -->
+        <article class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg opacity-85">
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container-highest px-2.5 py-0.5 rounded">BK-86112</span>
+              <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">cancel</span>
+                <span class="font-label text-label-md">Cancelled</span>
+              </span>
+              <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Booked Sep 18, 2026</span>
+            </div>
+            <h2 class="font-title text-title-lg text-light-on-surface">Design Systems Architecture Workshop</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Nov 19, 2026 · 10:00 AM · Studio 4B, Austin</p>
+            <p class="font-body text-body-md text-light-on-surface-variant tabular-nums">2 Tickets · $170.00 (Refunded)</p>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <a href="../booking-details/BookingDetails.html" class="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-lg hover:bg-light-surface-container-low">View Details</a>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- Cancel Confirmation Dialog -->
+    <dialog id="cancel-dialog" role="alertdialog" aria-labelledby="cancel-title" class="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg max-w-md w-full shadow-xl backdrop:bg-light-scrim/40">
+      <div class="flex flex-col gap-gutter-md">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">warning</span>
+          </div>
+          <div>
+            <h2 id="cancel-title" class="font-title text-title-lg text-light-on-surface">Cancel this booking?</h2>
+            <p id="cancel-desc" class="font-body text-body-md text-light-on-surface-variant mt-1">Your seats will be released immediately and a full refund will be issued.</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm pt-2">
+          <button type="button" onclick="document.getElementById(&#39;cancel-dialog&#39;).close()" class="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">Keep Booking</button>
+          <button type="button" onclick="document.getElementById(&#39;cancel-dialog&#39;).close()" class="px-gutter-md py-2 rounded bg-light-error text-light-on-error font-label text-label-lg">Confirm Cancellation</button>
+        </div>
+      </div>
+    </dialog>
+  </div>
+
+  <script>
+    function openCancelDialog(ref, name) {
+      document.getElementById('cancel-desc').textContent = 'Cancel ' + ref + ' for ' + name + '? Your seats will be released immediately.';
+      document.getElementById('cancel-dialog').showModal();
+    }
+  </script>
+
+
+</body></html>
