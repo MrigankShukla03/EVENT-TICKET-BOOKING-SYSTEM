@@ -9,6 +9,10 @@ function futureDate(daysFromNow: number): Date {
   return new Date(Date.now() + daysFromNow * 24 * 60 * 60 * 1000);
 }
 
+function pastDate(daysAgo: number): Date {
+  return new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+}
+
 describe('Admin Dashboard API (GET /api/admin/dashboard)', () => {
   const app = createApp();
 
@@ -20,7 +24,7 @@ describe('Admin Dashboard API (GET /api/admin/dashboard)', () => {
     await prisma.$disconnect();
   });
 
-  it('returns live aggregate metrics, low-capacity alerts, and recent bookings for ADMIN', async () => {
+  it('returns live aggregate metrics (including total, upcoming, sold-out, confirmed & cancelled), low-capacity alerts, and recent bookings for ADMIN', async () => {
     const admin = await createAuthenticatedUser({ role: Role.ADMIN });
     const customer = await createAuthenticatedUser({ role: Role.USER, name: 'Riya Verma' });
 
@@ -31,8 +35,20 @@ describe('Admin Dashboard API (GET /api/admin/dashboard)', () => {
         venue: 'Jazz Loft',
         category: 'Concert',
         dateTime: futureDate(5),
-        ticketPrice: '50.00',
+        ticketPrice: '500.00',
         seatsAvailable: 8,
+      },
+    });
+
+    const soldOutEvent = await prisma.event.create({
+      data: {
+        eventCode: 'EVT-SOLD-1',
+        name: 'Sold Out Tech Meetup',
+        venue: 'Auditorium B',
+        category: 'Conference',
+        dateTime: futureDate(8),
+        ticketPrice: '999.00',
+        seatsAvailable: 0,
       },
     });
 
@@ -43,8 +59,21 @@ describe('Admin Dashboard API (GET /api/admin/dashboard)', () => {
         venue: 'Expo Center',
         category: 'Conference',
         dateTime: futureDate(12),
-        ticketPrice: '120.50',
+        ticketPrice: '1200.50',
         seatsAvailable: 150,
+      },
+    });
+
+    // Past active event (counts toward totalEvents, NOT totalUpcomingEvents)
+    await prisma.event.create({
+      data: {
+        eventCode: 'EVT-PAST-1',
+        name: 'Past Workshop',
+        venue: 'Studio 4',
+        category: 'Workshop',
+        dateTime: pastDate(3),
+        ticketPrice: '450.00',
+        seatsAvailable: 10,
       },
     });
 
@@ -54,20 +83,22 @@ describe('Admin Dashboard API (GET /api/admin/dashboard)', () => {
           userId: customer.user.id,
           eventId: lowCapEvent.id,
           tickets: 2,
-          ticketPriceAtBooking: '50.00',
-          totalPrice: '100.00',
+          ticketPriceAtBooking: '500.00',
+          totalPrice: '1000.00',
           status: BookingStatus.CONFIRMED,
         },
         {
           userId: customer.user.id,
           eventId: normalEvent.id,
           tickets: 1,
-          ticketPriceAtBooking: '120.50',
-          totalPrice: '120.50',
+          ticketPriceAtBooking: '1200.50',
+          totalPrice: '1200.50',
           status: BookingStatus.CANCELLED,
         },
       ],
     });
+
+    expect(soldOutEvent.seatsAvailable).toBe(0);
 
     const response = await request(app)
       .get('/api/admin/dashboard')
@@ -75,14 +106,19 @@ describe('Admin Dashboard API (GET /api/admin/dashboard)', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.stats).toEqual({
-      totalUpcomingEvents: 2,
+      totalEvents: 4,
+      totalUpcomingEvents: 3,
+      soldOutUpcomingEvents: 1,
       totalSeatsAvailable: 158,
       totalConfirmedBookings: 1,
+      totalCancelledBookings: 1,
       totalTicketsSold: 2,
-      grossConfirmedRevenue: '100.00',
+      grossConfirmedRevenue: '1000.00',
     });
-    expect(response.body.data.lowCapacityEvents).toHaveLength(1);
-    expect(response.body.data.lowCapacityEvents[0].eventCode).toBe('EVT-LOW-1');
+    expect(response.body.data.lowCapacityEvents.map((e: { eventCode: string }) => e.eventCode)).toEqual([
+      'EVT-SOLD-1',
+      'EVT-LOW-1',
+    ]);
     expect(response.body.data.recentBookings).toHaveLength(2);
   });
 

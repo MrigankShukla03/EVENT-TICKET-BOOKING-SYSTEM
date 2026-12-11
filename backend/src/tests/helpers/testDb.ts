@@ -5,6 +5,11 @@ import { prisma } from '../../config/prisma';
 import { env } from '../../config/env';
 
 export async function resetDatabase(): Promise<void> {
+  if (!env.DATABASE_URL.includes('stagepass_test')) {
+    throw new Error(
+      `Refusing to TRUNCATE non-test database! Current DATABASE_URL does not target stagepass_test.`,
+    );
+  }
   await prisma.$executeRawUnsafe(
     'TRUNCATE TABLE "bookings", "events", "users" RESTART IDENTITY CASCADE',
   );
