@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment variables (never commit secrets)
+.env
+.env.local
+.env.*.local
+backend/.env
+backend/.env.test
+frontend/.env
+frontend/.env.local
+
+# Testing & coverage
+coverage/
+*.lcov
+.nyc_output/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Local tooling state
+.jetro/
+
+# Prisma generated artifacts (re-generated via prisma generate)
+backend/src/generated/
+
+# Git bundles (avoid accidentally committing submission bundle)
+*.bundle
