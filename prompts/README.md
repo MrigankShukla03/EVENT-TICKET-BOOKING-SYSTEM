@@ -1,6 +1,6 @@
 # AI Conversation History (`prompts/`)
 
-Per the Incubyte assessment AI Usage Policy, this directory stores complete, unedited AI session exports and links for every AI tool used on **StagePass (Event Ticket Booking System)**.
+This directory stores complete, unedited AI session exports and links for every AI tool used on **StagePass (Event Ticket Booking System)**.
 
 ## Included Session Records
 - **[`antigravity-session-01.jsonl`](antigravity-session-01.jsonl)** — Complete, unedited Google Antigravity development session transcript.

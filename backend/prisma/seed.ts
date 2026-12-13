@@ -107,7 +107,7 @@ async function seed(): Promise<void> {
     {
       eventCode: 'EVT-1049',
       name: 'Clean Code & TDD Bootcamp (Archived)',
-      venue: 'Incubyte Learning Center, Pune',
+      venue: 'StagePass Learning Center, Pune',
       category: 'Workshop',
       dateTime: new Date(now - 3 * dayMs), // Past event demo state (visible in Admin Manage Events)
       ticketPrice: '1500.00',

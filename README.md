@@ -1,6 +1,6 @@
 # StagePass — Event Ticket Booking System
 
-A full-stack Event Ticket Booking System built for the **Incubyte Software Craftsperson Apprentice** technical assessment, following strict **Test-Driven Development (Red → Green → Refactor)**, clean layered architecture, PostgreSQL transactional concurrency safety, and the **StagePass** Google Stitch UI design system.
+A full-stack Event Ticket Booking System following strict **Test-Driven Development (Red → Green → Refactor)**, clean layered architecture, PostgreSQL transactional concurrency safety, and the **StagePass** Google Stitch UI design system.
 
 ### Live Deployed Application (Render)
 - **Live Web App:** https://stagepass-web-ajrc.onrender.com
@@ -330,7 +330,7 @@ This repository includes a production-ready [`render.yaml`](render.yaml) Render 
 ## My AI Usage
 
 ### AI Tools Used
-1. **ChatGPT** — Used to analyze and understand the Incubyte technical assessment requirements, clarify Software Craftsmanship expectations, and structure the phased development and UI/UX enhancement specifications.
+1. **ChatGPT** — Used to analyze and understand the project requirements, clarify Software Craftsmanship best practices, and structure the phased development and UI/UX enhancement specifications.
 2. **Google Stitch** — Used to design the 14 StagePass customer and admin UI screens and establish the StagePass Design System specification stored in `ui design/`.
 3. **Google Antigravity** — Used as an AI pair-programming assistant for full-stack Red → Green → Refactor TDD implementation, PostgreSQL concurrency handling, React/Tailwind development, debugging, automated testing, Render deployment configuration, and technical documentation.
 
