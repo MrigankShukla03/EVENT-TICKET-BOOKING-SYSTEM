@@ -29,6 +29,11 @@
 | **REST API Contract** | [`docs/api-contract.md`](docs/api-contract.md) |
 | **Automated Test Report** | [`docs/test-report.md`](docs/test-report.md) |
 
+> **Demo Admin Credentials (Live App):**
+> - **Email:** `admin@stagepass.local`
+> - **Password:** `StagePassAdmin2026!`
+> - **Customer Account:** Register any new account via **Create Account** (`/register`) — public registration always creates a `USER` account. *(Demo admin credentials are provisioned via Render environment variables, never hardcoded in source code.)*
+
 ---
 
 ## Application Showcase
