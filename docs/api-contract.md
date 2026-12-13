@@ -42,8 +42,8 @@ Authorization: Bearer <JWT_TOKEN>
 
 ## 1. Health Endpoint
 
-### `GET /api/health`
-- **Access:** Public
+### `GET /api/health` (and `GET /health` / `HEAD /api/health`)
+- **Access:** Public (also used by Render health checks and UptimeRobot keep-alive monitoring)
 - **200 OK:**
 ```json
 {

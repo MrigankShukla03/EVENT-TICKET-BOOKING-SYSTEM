@@ -28,7 +28,7 @@ export function createApp() {
     app.use(morgan('dev'));
   }
 
-  app.get('/api/health', async (_req, res, next) => {
+  const healthHandler: express.RequestHandler = async (_req, res, next) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
       res.status(200).json({
@@ -40,7 +40,10 @@ export function createApp() {
     } catch (error) {
       next(error);
     }
-  });
+  };
+
+  app.get('/health', healthHandler);
+  app.get('/api/health', healthHandler);
 
   app.use('/api', apiRouter);
 

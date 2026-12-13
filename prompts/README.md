@@ -1,10 +1,10 @@
 # AI Conversation History (`prompts/`)
 
-Per the Incubyte assessment AI Usage Policy, this directory stores complete, unedited AI session exports used throughout the development of **StagePass (Event Ticket Booking System)**.
+Per the Incubyte assessment AI Usage Policy, this directory stores complete, unedited AI session exports and links for every AI tool used on **StagePass (Event Ticket Booking System)**.
 
-## Included / Expected Session Exports
-- **`antigravity-session-01.jsonl`** — Complete unedited Google Antigravity development session transcript.
-- **ChatGPT session export** — Add your exported ChatGPT conversation file (e.g. `chatgpt-session-01.md` / `.json`) or public share link here before final assessment submission.
-- **Google Stitch session export** — Add your exported Google Stitch conversation/prompt history (e.g. `stitch-session-01.md` / `.txt`) or share link here before final assessment submission.
+## Included Session Records
+- **[`antigravity-session-01.jsonl`](antigravity-session-01.jsonl)** — Complete, unedited Google Antigravity development session transcript.
+- **[`stitch-session-01.pdf`](stitch-session-01.pdf)** — Complete, unedited Google Stitch UI design session export.
+- **[`chatgpt-session-01-link.md`](chatgpt-session-01-link.md)** — Link to the complete, unedited `ChatGPT Chat.pdf` session used for understanding the assessment and planning.
 
-> **Policy Reminder:** Never summarize, edit, or convert exported AI chat logs; only credentials, personal information, or local paths may be redacted if needed.
+> **Policy Note:** All exports are preserved in their original unedited format without summarization.

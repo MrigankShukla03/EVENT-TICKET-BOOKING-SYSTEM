@@ -2,6 +2,11 @@
 
 A full-stack Event Ticket Booking System built for the **Incubyte Software Craftsperson Apprentice** technical assessment, following strict **Test-Driven Development (Red → Green → Refactor)**, clean layered architecture, PostgreSQL transactional concurrency safety, and the **StagePass** Google Stitch UI design system.
 
+### Live Deployed Application (Render)
+- **Live Web App:** https://stagepass-web-ajrc.onrender.com
+- **Live Backend Health Check:** https://stagepass-api-us18.onrender.com/api/health *(also available at `/health`)*
+- **GitHub Repository:** https://github.com/MrigankShukla03/EVENT-TICKET-BOOKING-SYSTEM
+
 ---
 
 ## Table of Contents
@@ -277,7 +282,26 @@ This repository includes a production-ready [`render.yaml`](render.yaml) Render 
 
 ## Screenshots
 
-Live application screenshots can be placed in [`docs/screenshots/`](docs/screenshots/) (for example: Landing Page, Events Dashboard, Event Details, Booking Confirmation, My Bookings, Admin Dashboard, Manage Events & Delete Confirmation).
+### Login Page (Accessible Password Visibility Toggle)
+![StagePass Login Page](docs/screenshots/07-login-page.png)
+
+### Upcoming Events — Search & Multi-Criteria Filter Panel
+![Upcoming Events Search and Filters](docs/screenshots/01-upcoming-events-filters.jpg)
+
+### Upcoming Events — Live Event Cards (Sold Out, Limited Availability & Available States in INR)
+![Upcoming Event Cards](docs/screenshots/02-upcoming-events-cards.jpg)
+
+### My Bookings (Status Tabs & Empty State)
+![My Bookings](docs/screenshots/03-my-bookings.png)
+
+### Admin Dashboard (Live PostgreSQL KPIs, Recent Bookings & Low-Capacity Alerts)
+![Admin Dashboard](docs/screenshots/04-admin-dashboard.png)
+
+### Admin — Manage Events (All Event States & Actions)
+![Admin Manage Events](docs/screenshots/06-admin-manage-events.jpg)
+
+### Admin — Create Event Form (Date, Time IST & INR Pricing)
+![Admin Create Event](docs/screenshots/05-admin-create-event.png)
 
 ---
 
