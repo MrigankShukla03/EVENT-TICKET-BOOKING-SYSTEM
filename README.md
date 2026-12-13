@@ -16,10 +16,11 @@ A full-stack Event Ticket Booking System built for the **Incubyte Software Craft
 8. [Authentication & Authorization](#authentication--authorization)
 9. [Local Setup & Running Guide (Windows 11 / macOS / Linux)](#local-setup--running-guide)
 10. [Running Automated Tests & Test Report](#running-automated-tests--test-report)
-11. [Screenshots](#screenshots)
-12. [Git Workflow](#git-workflow)
-13. [Troubleshooting](#troubleshooting)
-14. [My AI Usage](#my-ai-usage)
+11. [Deploying to Render](#deploying-to-render)
+12. [Screenshots](#screenshots)
+13. [Git Workflow](#git-workflow)
+14. [Troubleshooting](#troubleshooting)
+15. [My AI Usage](#my-ai-usage)
 
 ---
 
@@ -238,6 +239,42 @@ Full details are available in [`docs/test-report.md`](docs/test-report.md):
 
 ---
 
+## Deploying to Render
+
+This repository includes a production-ready [`render.yaml`](render.yaml) Render Blueprint that provisions:
+1. **`stagepass-db`** — Managed PostgreSQL 16 database.
+2. **`stagepass-api`** — Node.js Express + Prisma backend (`rootDir: backend`) with automatic Prisma migrations (`prisma migrate deploy`), idempotent admin/event seeding (`npm run prisma:seed`), health check (`/api/health`), and auto-generated `JWT_SECRET`.
+3. **`stagepass-web`** — Vite React Static Site (`rootDir: frontend`) with SPA rewrite rule (`/* -> /index.html`) so deep routes (`/events`, `/bookings`, `/admin`) work cleanly on reload.
+
+### Option A: One-Click Blueprint Deploy (Recommended)
+1. Push this repository to GitHub (`https://github.com/MrigankShukla03/EVENT-TICKET-BOOKING-SYSTEM.git`).
+2. In the **Render Dashboard**, click **New + → Blueprint** and connect your GitHub repository.
+3. Render automatically detects `render.yaml` and prompts for the `sync: false` environment variables:
+   - On **`stagepass-api`**:
+     - `SEED_ADMIN_EMAIL`: your desired admin email (e.g. `admin@stagepass.local`)
+     - `SEED_ADMIN_PASSWORD`: a strong admin password
+     - `CORS_ORIGIN`: `https://stagepass-web.onrender.com` *(update to your actual Static Site URL once created)*
+   - On **`stagepass-web`**:
+     - `VITE_API_BASE_URL`: `https://stagepass-api.onrender.com/api` *(update to your actual API Web Service URL once created)*
+4. Click **Apply**. Once `stagepass-api` and `stagepass-web` finish building, confirm `CORS_ORIGIN` and `VITE_API_BASE_URL` match the exact Render URLs (redeploy `stagepass-web` if you update `VITE_API_BASE_URL`, since Vite injects `VITE_*` variables at build time).
+
+### Option B: Manual Render Setup
+- **PostgreSQL:** Create a new Render PostgreSQL database and copy its **Internal Database URL**.
+- **Backend Web Service:**
+  - Root Directory: `backend`
+  - Build Command: `npm ci --include=dev && npx prisma generate && npm run build`
+  - Start Command: `npm run start:render`
+  - Health Check Path: `/api/health`
+  - Env Vars: `NODE_ENV=production`, `DATABASE_URL=<internal-db-url>`, `JWT_SECRET=<32+ char random string>`, `JWT_EXPIRES_IN=24h`, `BCRYPT_SALT_ROUNDS=10`, `CORS_ORIGIN=<frontend-render-url>`, `SEED_ADMIN_NAME=StagePass Admin`, `SEED_ADMIN_EMAIL=<email>`, `SEED_ADMIN_PASSWORD=<strong-password>`
+- **Frontend Static Site:**
+  - Root Directory: `frontend`
+  - Build Command: `npm ci --include=dev && npm run build`
+  - Publish Directory: `dist`
+  - Redirects/Rewrites: Source `/*` → Destination `/index.html` → Action **Rewrite**
+  - Env Vars: `VITE_API_BASE_URL=<backend-render-url>/api`, `VITE_APP_LOCALE=en-IN`, `VITE_APP_CURRENCY=INR`, `VITE_APP_CURRENCY_SYMBOL=₹`, `VITE_APP_TIMEZONE=Asia/Kolkata`, `VITE_APP_TIMEZONE_LABEL=IST`
+
+---
+
 ## Screenshots
 
 Live application screenshots can be placed in [`docs/screenshots/`](docs/screenshots/) (for example: Landing Page, Events Dashboard, Event Details, Booking Confirmation, My Bookings, Admin Dashboard, Manage Events & Delete Confirmation).
@@ -269,24 +306,28 @@ Live application screenshots can be placed in [`docs/screenshots/`](docs/screens
 ## My AI Usage
 
 ### AI Tools Used
-1. **Google Antigravity (Gemini)** — Used as an AI pair-programming assistant across requirements analysis, architecture planning, backend TDD cycles, frontend React/Tailwind implementation, debugging, and documentation.
-2. **Google Stitch** — Used prior to coding to design the 14 StagePass UI screens and the StagePass Design System specification stored in `ui design/`.
+1. **ChatGPT** — Used to analyze and understand the Incubyte technical assessment requirements, clarify Software Craftsmanship expectations, and structure the phased development and UI/UX enhancement specifications.
+2. **Google Stitch** — Used to design the 14 StagePass customer and admin UI screens and establish the StagePass Design System specification stored in `ui design/`.
+3. **Google Antigravity** — Used as an AI pair-programming assistant for full-stack Red → Green → Refactor TDD implementation, PostgreSQL concurrency handling, React/Tailwind development, debugging, automated testing, Render deployment configuration, and technical documentation.
 
 ### How Each AI Tool Was Used
-- **Google Stitch:** Generated the visual source of truth for customer and admin screens (color tokens, typography scale, spacing rhythm, card hierarchy, and modal patterns).
+- **ChatGPT:** Helped break down the assessment PDF and job description into clear functional requirements, business-rule checklists, and structured step-by-step engineering prompts before starting implementation.
+- **Google Stitch:** Generated the visual source of truth (`ui design/`) for all customer and admin screens, defining the StagePass light theme palette (`#FCF8FE`, `#0E054A`, `#712AE2`, `#2563EB`), typography (`Alata`, `Instrument Sans`, `Red Hat Mono`), spacing rhythm, cards, tables, and modal layouts.
 - **Google Antigravity:**
   - Audited both assessment PDFs and the 14 Stitch HTML screens to produce the Requirements Traceability Matrix, database ER schema, REST API contract, and ambiguity resolutions before writing code.
   - Practiced disciplined **Red → Green → Refactor** TDD: wrote failing unit and Supertest integration tests first, ran them to confirm expected failures, implemented minimal layered code to pass, and refactored cleanly.
   - Implemented PostgreSQL `FOR UPDATE` transactional row locking for concurrent booking safety, `ON DELETE RESTRICT` + soft-delete preservation of cancelled booking history, and `Prisma.Decimal` monetary math.
-  - Built the React + TypeScript + Tailwind SPA matching the StagePass design tokens and wrote React Testing Library suites.
-  - Generated structured API documentation, test reports, and README documentation based strictly on observed command outputs.
+  - Diagnosed and fixed a real dev/test database isolation bug where Vitest preloaded `.env` before `.env.test` (fixed via `override: true` and a `stagepass_test` safety assertion in `resetDatabase()`).
+  - Built and enhanced the React + TypeScript + Tailwind SPA with centralized INR (`₹`) / IST (`Asia/Kolkata`) formatting, global toast notifications, loading skeletons, accessible password toggles, and 22 React Testing Library tests (81% statement coverage).
+  - Configured Docker Compose PostgreSQL 16, Render deployment (`render.yaml`), API documentation, and real test reports.
 
 ### Manual Review & Validation
-- Reviewed and approved the Phase 1–2 architecture blueprint and made explicit architectural decisions on:
+- Reviewed and approved the Phase 1–2 architecture blueprint and explicitly decided on:
   - Isolated Docker Compose PostgreSQL 16 setup (ports `5433`/`5434` to avoid conflicting with local PostgreSQL).
   - Option 4A strict deletion integrity (`409 Conflict` when confirmed bookings exist; preserving cancelled booking history without cascade deletion).
   - The 4 supplementary protected read endpoints (`GET /api/auth/me`, `GET /api/events/:id`, `GET /api/bookings/:id`, `GET /api/admin/dashboard`) alongside the 11 mandatory endpoints.
-- Verified Docker Desktop setup, reviewed checkpoints at each phase boundary, and inspected actual test, lint, typecheck, and build outputs.
+  - Centralized INR (`₹`) currency and IST timezone formatting across the application.
+- Verified Docker Desktop setup, tested the live Customer and Admin flows manually in the browser, reviewed checkpoints at each phase boundary, and inspected actual Vitest, ESLint, TypeScript, and build outputs.
 
 ### Reflection on Impact
-Using AI within a structured, checkpoint-driven TDD workflow accelerated boilerplate scaffolding (Prisma schema, Zod validators, Express plumbing, Tailwind design token configuration, and 14 React screens) while keeping engineering quality high. Writing failing tests first before every backend feature acted as an objective guardrail against subtle AI mistakes—such as Windows filename-casing collisions, TypeScript ambient typing gaps, or weak concurrency handling—so speed and software craftsmanship reinforced each other rather than trading off.
+Combining ChatGPT for upfront problem comprehension, Google Stitch for cohesive UI design, and Google Antigravity inside a strict checkpoint-driven TDD workflow dramatically improved both velocity and architectural rigor. Writing failing tests before every backend and frontend feature acted as an objective safety net against subtle issues—such as Windows filename-casing collisions, test-vs-dev `.env` precedence bugs, or concurrent booking race conditions—so speed and software craftsmanship reinforced each other rather than trading off.

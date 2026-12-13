@@ -34,6 +34,13 @@ Thumbs.db
 
 # Local tooling state
 .jetro/
+.agents/
+.cursor/
+.github/copilot-instructions.md
+.mcp.json
+.windsurfrules
+AGENT.md
+CLAUDE.md
 
 # Prisma generated artifacts (re-generated via prisma generate)
 backend/src/generated/
